@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react';
+import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
+
+export default function Admin() {
+  const { user } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [error, setError] = useState('');
+
+  function load() {
+    Promise.all([api.get('/admin/stats'), api.get('/admin/users')])
+      .then(([s, u]) => {
+        setStats(s.data.data);
+        setUsers(u.data.data);
+      })
+      .catch((err) => setError(err.response?.data?.error || 'Failed to load admin data'));
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function toggleRole(u) {
+    const nextRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN';
+    try {
+      await api.patch(`/admin/users/${u.id}/role`, { role: nextRole });
+      load();
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to update role');
+    }
+  }
+
+  async function removeUser(id) {
+    if (!window.confirm('Delete this user?')) return;
+    try {
+      await api.delete(`/admin/users/${id}`);
+      load();
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to delete user');
+    }
+  }
+
+  if (error) return <p className="error">{error}</p>;
+  if (!stats) return <p className="muted">Loading admin panel...</p>;
+
+  return (
+    <div className="admin-page">
+      <h1>🛡️ Admin Dashboard</h1>
+      <p className="muted">
+        Logged in as <strong>{user?.username}</strong> ({user?.role})
+      </p>
+
+      <div className="admin-stats">
+        <div className="stat-card"><span>Users</span><strong>{stats.users}</strong></div>
+        <div className="stat-card"><span>Tracks</span><strong>{stats.tracks}</strong></div>
+        <div className="stat-card"><span>Playlists</span><strong>{stats.playlists}</strong></div>
+        <div className="stat-card"><span>Favorites</span><strong>{stats.favorites}</strong></div>
+        <div className="stat-card"><span>Plays</span><strong>{stats.history}</strong></div>
+      </div>
+
+      <h2>Users</h2>
+      <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Playlists</th>
+              <th>Favorites</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>@{u.username}</td>
+                <td>{u.email}</td>
+                <td>
+                  <span className={`role-badge ${u.role === 'ADMIN' ? 'admin' : 'user'}`}>
+                    {u.role}
+                  </span>
+                </td>
+                <td>{u._count.playlists}</td>
+                <td>{u._count.favorites}</td>
+                <td className="admin-actions">
+                  <button onClick={() => toggleRole(u)}>
+                    {u.role === 'ADMIN' ? 'Demote to User' : 'Make Admin'}
+                  </button>
+                  {u.id !== user?.id && (
+                    <button className="danger" onClick={() => removeUser(u.id)}>
+                      Delete
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

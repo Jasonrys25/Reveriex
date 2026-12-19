@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id        String        @id @default(cuid())
+  email     String        @unique
+  username  String        @unique
+  password  String
+  role      UserRole      @default(USER)
+  createdAt DateTime      @default(now())
+  playlists Playlist[]
+  favorites Favorite[]
+  history   PlayHistory[]
+}
+
+model Track {
+  id            String          @id @default(cuid())
+  audiusId      String          @unique
+  source        String          @default("audius")
+  youtubeId     String?
+  title         String
+  artist        String
+  duration      Int
+  artworkUrl    String?
+  streamUrl     String?
+  createdAt     DateTime        @default(now())
+  playlistItems PlaylistTrack[]
+  favorites     Favorite[]
+  history       PlayHistory[]
+}
+
+model Playlist {
+  id          String          @id @default(cuid())
+  name        String
+  description String?
+  isPublic    Boolean         @default(false)
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       PlaylistTrack[]
+  createdAt   DateTime        @default(now())
+}
+
+model PlaylistTrack {
+  id         String   @id @default(cuid())
+  playlistId String
+  trackId    String
+  position   Int
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  track      Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  addedAt    DateTime @default(now())
+
+  @@unique([playlistId, trackId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  trackId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, trackId])
+}
+
+model PlayHistory {
+  id       String   @id @default(cuid())
+  userId   String
+  trackId  String
+  playedAt DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track    Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+}
