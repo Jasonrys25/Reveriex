@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
+import { usePlayer } from '../context/PlayerContext';
+import { IconPlay, IconMusic, IconFlame } from '../components/Icons';
 
 const QUICK_CHIPS = [
   'Hip Hop',
@@ -18,97 +20,77 @@ const QUICK_CHIPS = [
   'RnB',
 ];
 
+function artOf(t) {
+  return (
+    t?.artworkUrl ||
+    (t?.youtubeId ? `https://i.ytimg.com/vi/${t.youtubeId}/hqdefault.jpg` : '')
+  );
+}
+
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialQ = searchParams.get('q') || '';
+  const q = searchParams.get('q') || '';
 
-  const [q, setQ] = useState(initialQ);
+  const { playTrack } = usePlayer();
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState(initialQ ? 'search' : 'trending');
 
-  async function runSearch(query) {
-    const trimmed = String(query || '').trim();
-    if (!trimmed) {
-      setTracks([]);
-      return;
-    }
-
-    setMode('search');
-    setLoading(true);
-
-    try {
-      const { data } = await api.get(
-        `/tracks/youtube/search?q=${encodeURIComponent(trimmed)}&limit=25`
-      );
-      setTracks(data.data || []);
-    } catch (err) {
-      console.error(err);
-      setTracks([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function loadTrendingPH() {
-    setMode('trending');
-    setLoading(true);
-
-    try {
-      const { data } = await api.get(
-        '/tracks/youtube/trending?region=PH&limit=25'
-      );
-      setTracks(data.data || []);
-    } catch (err) {
-      console.error(err);
-      setTracks([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
+  // Live fetch whenever ?q= changes (also updates as user types in top search bar)
   useEffect(() => {
-    if (initialQ) {
-      setQ(initialQ);
-      runSearch(initialQ);
-    } else {
-      loadTrendingPH();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialQ]);
+    let cancelled = false;
+    const query = q.trim();
 
-  function onSubmit(e) {
-    e.preventDefault();
-    const trimmed = q.trim();
-    if (!trimmed) {
-      setSearchParams({});
-      loadTrendingPH();
-      return;
+    if (!query) {
+      // Show Trending PH when search is empty
+      setLoading(true);
+      api
+        .get('/tracks/youtube/trending?region=PH&limit=25')
+        .then(({ data }) => {
+          if (!cancelled) setTracks(data.data || []);
+        })
+        .catch(() => {
+          if (!cancelled) setTracks([]);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+
+      return () => {
+        cancelled = true;
+      };
     }
-    setSearchParams({ q: trimmed });
-    runSearch(trimmed);
-  }
+
+    setLoading(true);
+    api
+      .get(`/tracks/youtube/search?q=${encodeURIComponent(query)}&limit=30`)
+      .then(({ data }) => {
+        if (!cancelled) setTracks(data.data || []);
+      })
+      .catch(() => {
+        if (!cancelled) setTracks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [q]);
 
   function clickChip(chip) {
-    setQ(chip);
     setSearchParams({ q: chip });
-    runSearch(chip);
   }
 
-  const contextQuery =
-    mode === 'search' && q.trim()
-      ? q.trim()
-      : 'trending music philippines';
+  const contextQuery = q.trim() || 'trending music philippines';
 
   return (
     <section className="search-page">
-      <h1>🔍 Search Music</h1>
-
       <div className="chip-row">
         {QUICK_CHIPS.map((chip) => (
           <button
             key={chip}
-            className={`genre-chip ${q === chip ? 'active' : ''}`}
+            className={`genre-chip ${q.toLowerCase() === chip.toLowerCase() ? 'active' : ''}`}
             onClick={() => clickChip(chip)}
           >
             {chip}
@@ -116,49 +98,75 @@ export default function Search() {
         ))}
       </div>
 
-      <form onSubmit={onSubmit} className="search-form">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search Bruno Mars, Taylor Swift, BINI, OPM, Hip Hop..."
-        />
-        <button type="submit">Search</button>
-      </form>
-
       <div className="search-heading">
-        {mode === 'search' ? (
+        {q.trim() ? (
           <h2>
-            Results for <span>“{q}”</span>
+            Music & Videos for <span>“{q}”</span>
           </h2>
         ) : (
-          <h2>🔥 Trending in the Philippines 🇵🇭</h2>
+          <h2 className="heading-with-icon">
+            <IconFlame size={22} />
+            <span>Trending in the Philippines</span>
+          </h2>
         )}
       </div>
 
       {loading && (
         <div className="skeleton-list">
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton-row" />
           ))}
         </div>
       )}
 
-      {!loading && (
-        <div className="track-list">
-          {tracks.map((t, idx) => (
-            <TrackRow
-              key={t.audiusId}
-              index={idx + 1}
-              track={t}
-              queue={tracks}
-              contextQuery={contextQuery}
-            />
-          ))}
+      {!loading && tracks.length > 0 && (
+        <>
+          {/* Video / music cards that pop up */}
+          <div className="media-card-grid">
+            {tracks.slice(0, 6).map((t) => {
+              const cover = artOf(t);
+              return (
+                <div
+                  key={`card-${t.audiusId}`}
+                  className="media-card"
+                  onClick={() => playTrack(t, tracks, contextQuery)}
+                >
+                  <div className="media-card-thumb">
+                    {cover ? (
+                      <img src={cover} alt={t.title} loading="lazy" />
+                    ) : (
+                      <div className="media-card-placeholder">
+                        <IconMusic size={28} />
+                      </div>
+                    )}
+                    <span className="media-card-play">
+                      <IconPlay size={22} />
+                    </span>
+                  </div>
+                  <div className="media-card-title">{t.title}</div>
+                  <div className="media-card-artist">{t.artist}</div>
+                </div>
+              );
+            })}
+          </div>
 
-          {!tracks.length && (
-            <p className="muted">No tracks found. Try another artist or genre.</p>
-          )}
-        </div>
+          {/* Full list */}
+          <div className="track-list">
+            {tracks.map((t, idx) => (
+              <TrackRow
+                key={t.audiusId}
+                index={idx + 1}
+                track={t}
+                queue={tracks}
+                contextQuery={contextQuery}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {!loading && tracks.length === 0 && (
+        <p className="muted">No music or videos found. Try another artist or genre.</p>
       )}
     </section>
   );

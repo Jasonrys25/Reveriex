@@ -2,6 +2,17 @@ import { useEffect, useState } from 'react';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
+import {
+  IconShuffle,
+  IconPrev,
+  IconNext,
+  IconPlay,
+  IconPause,
+  IconRepeat,
+  IconMic,
+  IconVolume,
+  IconHeart,
+} from './Icons';
 
 function fmt(sec) {
   if (!sec || Number.isNaN(sec)) return '0:00';
@@ -11,54 +22,6 @@ function fmt(sec) {
     .padStart(2, '0');
   return `${m}:${s}`;
 }
-
-const IconShuffle = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-    <path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
-  </svg>
-);
-
-const IconPrev = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-    <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
-  </svg>
-);
-
-const IconNext = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-  </svg>
-);
-
-const IconPlay = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-    <path d="M8 5v14l11-7z" />
-  </svg>
-);
-
-const IconPause = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-  </svg>
-);
-
-const IconRepeat = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-    <path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z" />
-  </svg>
-);
-
-const IconMic = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z" />
-  </svg>
-);
-
-const IconVolume = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
-  </svg>
-);
 
 export default function PlayerBar() {
   const {
@@ -135,7 +98,6 @@ export default function PlayerBar() {
         }}
       />
 
-      {/* Left: Track Info */}
       <div className="player-left">
         {currentTrack ? (
           <>
@@ -167,7 +129,7 @@ export default function PlayerBar() {
                 onClick={toggleFavorite}
                 title={liked ? 'Remove from favorites' : 'Add to favorites'}
               >
-                {liked ? '❤️' : '♡'}
+                <IconHeart size={18} filled={liked} />
               </button>
             )}
           </>
@@ -176,7 +138,6 @@ export default function PlayerBar() {
         )}
       </div>
 
-      {/* Center: Controls + Progress */}
       <div className="player-center">
         <div className="player-buttons">
           <button
@@ -185,7 +146,7 @@ export default function PlayerBar() {
             title="Shuffle"
             aria-label="Shuffle"
           >
-            <IconShuffle />
+            <IconShuffle size={19} />
           </button>
 
           <button
@@ -195,7 +156,7 @@ export default function PlayerBar() {
             title="Previous"
             aria-label="Previous"
           >
-            <IconPrev />
+            <IconPrev size={20} />
           </button>
 
           <button
@@ -205,7 +166,7 @@ export default function PlayerBar() {
             title={isPlaying ? 'Pause' : 'Play'}
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
-            {isPlaying ? <IconPause /> : <IconPlay />}
+            {isPlaying ? <IconPause size={22} /> : <IconPlay size={22} />}
           </button>
 
           <button
@@ -215,7 +176,7 @@ export default function PlayerBar() {
             title="Next"
             aria-label="Next"
           >
-            <IconNext />
+            <IconNext size={20} />
           </button>
 
           <button
@@ -224,7 +185,7 @@ export default function PlayerBar() {
             title={`Repeat: ${repeat}`}
             aria-label="Repeat"
           >
-            <IconRepeat />
+            <IconRepeat size={19} />
             {repeat === 'one' && <span className="repeat-one-badge">1</span>}
           </button>
         </div>
@@ -243,7 +204,6 @@ export default function PlayerBar() {
         </div>
       </div>
 
-      {/* Right: Lyrics button + Volume */}
       <div className="player-right">
         <button
           type="button"
@@ -252,7 +212,7 @@ export default function PlayerBar() {
           title="Show lyrics"
           aria-label="Toggle Lyrics"
         >
-          <IconMic />
+          <IconMic size={16} />
           <span>Lyrics</span>
         </button>
 
@@ -263,7 +223,7 @@ export default function PlayerBar() {
           title={volume > 0 ? 'Mute' : 'Unmute'}
           aria-label="Toggle Mute"
         >
-          <IconVolume />
+          <IconVolume size={20} />
         </button>
 
         <input

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
+import { IconMic, IconClose, IconMusic } from './Icons';
 
 export default function LyricsPanel() {
   const { currentTrack, progress, lyricsOpen, setLyricsOpen, seek } = usePlayer();
@@ -12,7 +13,6 @@ export default function LyricsPanel() {
   const currentId = currentTrack?.audiusId || null;
   const cached = currentId ? cache[currentId] : null;
 
-  // Prefetch lyrics as soon as a track is selected
   useEffect(() => {
     if (!currentTrack || !currentId) return;
     if (cache[currentId]) return;
@@ -93,7 +93,10 @@ export default function LyricsPanel() {
       <aside className="lyrics-drawer open" aria-label="Lyrics">
         <div className="lyrics-drawer-header">
           <div className="lyrics-drawer-heading">
-            <div className="lyrics-drawer-title">🎤 Live Lyrics</div>
+            <div className="lyrics-drawer-title">
+              <IconMic size={16} />
+              <span>Live Lyrics</span>
+            </div>
             <div className="lyrics-drawer-track">{currentTrack.title}</div>
             <div className="lyrics-drawer-artist">{currentTrack.artist}</div>
           </div>
@@ -104,7 +107,7 @@ export default function LyricsPanel() {
             onClick={() => setLyricsOpen(false)}
             title="Close lyrics"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
@@ -118,7 +121,9 @@ export default function LyricsPanel() {
 
           {cached?.error && (
             <div className="lyrics-empty">
-              <div className="lyrics-empty-icon">⚠️</div>
+              <div className="lyrics-empty-icon">
+                <IconMusic size={34} />
+              </div>
               <p>{cached.error}</p>
               <button className="btn-animated" onClick={retry}>
                 Try again
@@ -130,7 +135,9 @@ export default function LyricsPanel() {
             <>
               {cached.instrumental ? (
                 <div className="lyrics-empty">
-                  <div className="lyrics-empty-icon">🎼</div>
+                  <div className="lyrics-empty-icon">
+                    <IconMusic size={34} />
+                  </div>
                   <p>Instrumental track — no lyrics available</p>
                 </div>
               ) : synced.length > 0 ? (
@@ -161,7 +168,9 @@ export default function LyricsPanel() {
                 </>
               ) : (
                 <div className="lyrics-empty">
-                  <div className="lyrics-empty-icon">😔</div>
+                  <div className="lyrics-empty-icon">
+                    <IconMusic size={34} />
+                  </div>
                   <p>No lyrics found for this track.</p>
                   <button className="btn-animated" onClick={retry}>
                     Retry

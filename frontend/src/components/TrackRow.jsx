@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
+import {
+  IconPlay,
+  IconPause,
+  IconHeart,
+  IconPlus,
+  IconClose,
+  IconMusic,
+} from './Icons';
 
 function fmt(sec) {
   const m = Math.floor((sec || 0) / 60);
@@ -100,7 +108,7 @@ export default function TrackRow({
         )}
 
         <button className="row-play-btn" onClick={handlePlay} title="Play">
-          {isCurrent && isPlaying ? '⏸' : '▶'}
+          {isCurrent && isPlaying ? <IconPause size={16} /> : <IconPlay size={16} />}
         </button>
       </div>
 
@@ -115,7 +123,9 @@ export default function TrackRow({
           }}
         />
       ) : (
-        <div className="track-art placeholder">🎵</div>
+        <div className="track-art placeholder">
+          <IconMusic size={18} />
+        </div>
       )}
 
       <div className="track-info">
@@ -131,7 +141,7 @@ export default function TrackRow({
           onClick={toggleFavorite}
           title="Favorite"
         >
-          {fav ? '❤️' : '♡'}
+          <IconHeart size={18} filled={fav} />
         </button>
       )}
 
@@ -142,7 +152,7 @@ export default function TrackRow({
             onClick={openPlaylistPicker}
             title="Add to playlist"
           >
-            ＋
+            <IconPlus size={18} />
           </button>
 
           {showPicker && (
@@ -167,7 +177,7 @@ export default function TrackRow({
           onClick={() => onRemoved(track)}
           title="Remove"
         >
-          ✕
+          <IconClose size={16} />
         </button>
       )}
     </div>

@@ -4,6 +4,15 @@ import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
+import {
+  IconFlame,
+  IconPlay,
+  IconMusic,
+  IconHeadphones,
+  IconHeart,
+  IconGlobe,
+  IconMic,
+} from '../components/Icons';
 
 const MIX_COLORS = ['#00e5ff', '#e5ff00', '#ff4d4d', '#ff66cc', '#a3ff66'];
 
@@ -82,19 +91,19 @@ export default function Discover() {
 
   const regionLabel =
     region === 'PH'
-      ? 'the Philippines 🇵🇭'
+      ? 'the Philippines'
       : region === 'US'
-      ? 'the US 🇺🇸'
+      ? 'the US'
       : region === 'GB'
-      ? 'the UK 🇬🇧'
+      ? 'the UK'
       : region === 'JP'
-      ? 'Japan 🇯🇵'
+      ? 'Japan'
       : region === 'KR'
-      ? 'Korea 🇰🇷'
+      ? 'Korea'
       : region === 'AU'
-      ? 'Australia 🇦🇺'
+      ? 'Australia'
       : region === 'CA'
-      ? 'Canada 🇨🇦'
+      ? 'Canada'
       : region;
 
   return (
@@ -116,28 +125,37 @@ export default function Discover() {
           onChange={(e) => setRegion(e.target.value)}
           title="Trending region"
         >
-          <option value="PH">🇵🇭 Philippines</option>
-          <option value="US">🇺🇸 US</option>
-          <option value="GB">🇬🇧 UK</option>
-          <option value="JP">🇯🇵 Japan</option>
-          <option value="KR">🇰🇷 Korea</option>
-          <option value="AU">🇦🇺 Australia</option>
-          <option value="CA">🇨🇦 Canada</option>
+          <option value="PH">Philippines</option>
+          <option value="US">United States</option>
+          <option value="GB">United Kingdom</option>
+          <option value="JP">Japan</option>
+          <option value="KR">Korea</option>
+          <option value="AU">Australia</option>
+          <option value="CA">Canada</option>
         </select>
       </div>
 
       <div className="trending-hero">
         <div>
-          <div className="section-eyebrow">Live YouTube Music chart right now</div>
-          <h1>🔥 Trending in {regionLabel}</h1>
+          <div className="section-eyebrow">
+            <IconGlobe size={14} />
+            <span>Live YouTube Music chart right now</span>
+          </div>
+          <h1 className="hero-title">
+            <IconFlame size={26} />
+            <span>Trending in {regionLabel}</span>
+          </h1>
         </div>
 
         {tracks.length > 0 && (
           <button
             className="hero-play-btn"
-            onClick={() => playTrack(tracks[0], tracks, `trending music ${region}`)}
+            onClick={() =>
+              playTrack(tracks[0], tracks, `trending music ${region}`)
+            }
           >
-            ▶ Play All
+            <IconPlay size={18} />
+            <span>Play All</span>
           </button>
         )}
       </div>
@@ -146,13 +164,18 @@ export default function Discover() {
         <button
           className="quick-card"
           onClick={() =>
-            tracks.length && playTrack(tracks[0], tracks, `trending music ${region}`)
+            tracks.length &&
+            playTrack(tracks[0], tracks, `trending music ${region}`)
           }
         >
           <div className="quick-art">
-            {artOf(tracks[0]) ? <img src={artOf(tracks[0])} alt="" /> : <span>🔥</span>}
+            {artOf(tracks[0]) ? (
+              <img src={artOf(tracks[0])} alt="" />
+            ) : (
+              <IconFlame size={24} />
+            )}
           </div>
-          <span className="quick-label">🔥 Trending Now</span>
+          <span className="quick-label">Trending Now</span>
         </button>
 
         <button
@@ -160,7 +183,7 @@ export default function Discover() {
           onClick={() => navigate('/search?q=OPM Hits')}
         >
           <div className="quick-art">
-            <span>🇵🇭</span>
+            <IconMusic size={24} />
           </div>
           <span className="quick-label">OPM Right Now</span>
         </button>
@@ -170,7 +193,7 @@ export default function Discover() {
           onClick={() => navigate('/search?q=Hip Hop Rap Hits')}
         >
           <div className="quick-art">
-            <span>🎤</span>
+            <IconMic size={24} />
           </div>
           <span className="quick-label">Hip Hop & Rap</span>
         </button>
@@ -183,7 +206,11 @@ export default function Discover() {
           }
         >
           <div className="quick-art">
-            {mixes[0]?.cover ? <img src={mixes[0].cover} alt="" /> : <span>🎧</span>}
+            {mixes[0]?.cover ? (
+              <img src={mixes[0].cover} alt="" />
+            ) : (
+              <IconHeadphones size={24} />
+            )}
           </div>
           <span className="quick-label">Daily Mix 01</span>
         </button>
@@ -212,8 +239,13 @@ export default function Discover() {
           <div className="section-block">
             <div className="section-head">
               <div>
-                <div className="section-eyebrow">Updated live from YouTube</div>
-                <h2>🔥 Trending in {regionLabel}</h2>
+                <div className="section-eyebrow">
+                  Updated live from YouTube
+                </div>
+                <h2 className="heading-with-icon">
+                  <IconFlame size={20} />
+                  <span>Trending in {regionLabel}</span>
+                </h2>
               </div>
             </div>
 
@@ -263,7 +295,9 @@ export default function Discover() {
                           }}
                         />
                       ) : null}
-                      <div className="mix-cover-fallback">🎵</div>
+                      <div className="mix-cover-fallback">
+                        <IconMusic size={28} />
+                      </div>
 
                       <span
                         className="mix-badge"

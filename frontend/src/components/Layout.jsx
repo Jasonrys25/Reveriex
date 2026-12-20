@@ -5,7 +5,23 @@ import { usePlayer } from '../context/PlayerContext';
 import PlayerBar from './PlayerBar';
 import YouTubePlayer from './YouTubePlayer';
 import LyricsPanel from './LyricsPanel';
+import SearchBar from './SearchBar';
 import api from '../api/client';
+import {
+  IconHome,
+  IconSearch,
+  IconLibrary,
+  IconHeart,
+  IconFolder,
+  IconShield,
+  IconMusic,
+  IconFlame,
+  IconMic,
+  IconGlobe,
+  IconHeadphones,
+  IconLogOut,
+  IconUser,
+} from './Icons';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -13,7 +29,6 @@ export default function Layout() {
   const navigate = useNavigate();
 
   const [playlists, setPlaylists] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     if (!user) {
@@ -31,15 +46,6 @@ export default function Layout() {
     navigate('/auth');
   }
 
-  function handleSearch(e) {
-    e.preventDefault();
-    if (searchTerm.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
-    } else {
-      navigate('/search');
-    }
-  }
-
   const upNext = queue.slice(index + 1, index + 4);
   const isYouTube = currentTrack?.source === 'youtube';
 
@@ -49,35 +55,44 @@ export default function Layout() {
         <aside className="sidebar-left">
           <div className="sidebar-box nav-box">
             <Link to="/" className="side-nav-item">
-              <span>🏠</span> Home
+              <IconHome size={20} />
+              <span>Home</span>
             </Link>
             <NavLink to="/search" className="side-nav-item">
-              <span>🔍</span> Search
+              <IconSearch size={20} />
+              <span>Search</span>
             </NavLink>
           </div>
 
           <div className="sidebar-box library-box">
             <div className="library-header">
-              <span>📚 Your Library</span>
+              <IconLibrary size={18} />
+              <span>Your Library</span>
             </div>
 
             <div className="library-links">
-              <NavLink to="/" className="lib-item">
-                🇵🇭 Trending PH
+              <NavLink to="/" end className="lib-item">
+                <IconFlame size={17} />
+                <span>Trending PH</span>
               </NavLink>
+
               {user && (
                 <>
                   <NavLink to="/favorites" className="lib-item">
-                    ❤️ Liked Songs
+                    <IconHeart size={17} />
+                    <span>Liked Songs</span>
                   </NavLink>
                   <NavLink to="/playlists" className="lib-item">
-                    📁 All Playlists
+                    <IconFolder size={17} />
+                    <span>All Playlists</span>
                   </NavLink>
                 </>
               )}
+
               {user?.role === 'ADMIN' && (
                 <NavLink to="/admin" className="lib-item">
-                  🛡️ Admin Panel
+                  <IconShield size={17} />
+                  <span>Admin Panel</span>
                 </NavLink>
               )}
             </div>
@@ -90,7 +105,8 @@ export default function Layout() {
                     to={`/playlists/${p.id}`}
                     className="lib-playlist-link"
                   >
-                    🎵 {p.name}
+                    <IconMusic size={15} />
+                    <span>{p.name}</span>
                   </Link>
                 ))}
               </div>
@@ -108,26 +124,22 @@ export default function Layout() {
         <section className="main-panel">
           <header className="main-header">
             <Link to="/" className="home-pill" title="Home">
-              🏠
+              <IconHome size={20} />
             </Link>
 
-            <form className="search-pill" onSubmit={handleSearch}>
-              <span className="search-icon">🔍</span>
-              <input
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="What do you want to play?"
-              />
-            </form>
+            <SearchBar />
 
             <div className="header-auth">
               {user ? (
                 <>
                   <span className="user-chip">
-                    @{user.username} {user.role === 'ADMIN' && '🛡️'}
+                    <IconUser size={15} />
+                    <span>@{user.username}</span>
+                    {user.role === 'ADMIN' && <IconShield size={14} />}
                   </span>
-                  <button className="pill-btn" onClick={handleLogout}>
-                    Log out
+                  <button className="pill-btn icon-pill" onClick={handleLogout}>
+                    <IconLogOut size={16} />
+                    <span>Log out</span>
                   </button>
                 </>
               ) : (
@@ -175,7 +187,8 @@ export default function Layout() {
                 }`}
                 onClick={toggleLyrics}
               >
-                🎤 {lyricsOpen ? 'Hide Lyrics' : 'Show Live Lyrics'}
+                <IconMic size={16} />
+                <span>{lyricsOpen ? 'Hide Lyrics' : 'Show Live Lyrics'}</span>
               </button>
 
               {upNext.length > 0 && (
@@ -192,7 +205,9 @@ export default function Layout() {
             </div>
           ) : (
             <div className="np-empty">
-              <div className="np-placeholder-art">🎧</div>
+              <div className="np-placeholder-art">
+                <IconHeadphones size={44} />
+              </div>
               <h3>Start listening</h3>
               <p className="muted">
                 Play any track to see details, lyrics, and up-next queue here.
