@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { FavoritesProvider } from './context/FavoritesContext';
 import { PlayerProvider } from './context/PlayerContext';
 import Layout from './components/Layout';
 import Discover from './pages/Discover';
@@ -9,6 +10,8 @@ import PlaylistDetail from './pages/PlaylistDetail';
 import Favorites from './pages/Favorites';
 import Auth from './pages/Auth';
 import Admin from './pages/Admin';
+import People from './pages/People';
+import Profile from './pages/Profile';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -27,37 +30,75 @@ function AdminProtected({ children }) {
 export default function App() {
   return (
     <AuthProvider>
-      <PlayerProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<Discover />} />
-              <Route path="search" element={<Search />} />
-              <Route path="auth" element={<Auth />} />
-              <Route
-                path="playlists"
-                element={<Protected><Playlists /></Protected>}
-              />
-              <Route
-                path="playlists/:id"
-                element={<Protected><PlaylistDetail /></Protected>}
-              />
-              <Route
-                path="favorites"
-                element={<Protected><Favorites /></Protected>}
-              />
-              <Route
-                path="admin"
-                element={
-                  <AdminProtected>
-                    <Admin />
-                  </AdminProtected>
-                }
-              />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </PlayerProvider>
+      <FavoritesProvider>
+        <PlayerProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<Discover />} />
+                <Route path="search" element={<Search />} />
+                <Route path="auth" element={<Auth />} />
+                <Route
+                  path="playlists"
+                  element={
+                    <Protected>
+                      <Playlists />
+                    </Protected>
+                  }
+                />
+                <Route
+                  path="playlists/:id"
+                  element={
+                    <Protected>
+                      <PlaylistDetail />
+                    </Protected>
+                  }
+                />
+                <Route
+                  path="favorites"
+                  element={
+                    <Protected>
+                      <Favorites />
+                    </Protected>
+                  }
+                />
+                <Route
+                  path="people"
+                  element={
+                    <Protected>
+                      <People />
+                    </Protected>
+                  }
+                />
+                <Route
+                  path="profile"
+                  element={
+                    <Protected>
+                      <Profile />
+                    </Protected>
+                  }
+                />
+                <Route
+                  path="profile/:username"
+                  element={
+                    <Protected>
+                      <Profile />
+                    </Protected>
+                  }
+                />
+                <Route
+                  path="admin"
+                  element={
+                    <AdminProtected>
+                      <Admin />
+                    </AdminProtected>
+                  }
+                />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </PlayerProvider>
+      </FavoritesProvider>
     </AuthProvider>
   );
 }

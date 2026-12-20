@@ -1,0 +1,387 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import {
+  IconCamera,
+  IconEdit,
+  IconUserPlus,
+  IconUserCheck,
+  IconMusic,
+  IconArrowLeft,
+  IconFolder,
+} from '../components/Icons';
+
+function fileToCompressedDataUrl(file, maxSize = 300) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image'));
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function Profile() {
+  const { username: routeUsername } = useParams();
+  const { user: me, updateUser } = useAuth();
+  const navigate = useNavigate();
+
+  const targetUsername = routeUsername || me?.username;
+  const isOwnByUrl = !routeUsername || routeUsername === me?.username;
+
+  const [profile, setProfile] = useState(null);
+  const [playlists, setPlaylists] = useState([]);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [editingBio, setEditingBio] = useState(false);
+  const [bioText, setBioText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+
+  const [peopleModal, setPeopleModal] = useState(null); // 'followers' | 'following'
+  const [peopleList, setPeopleList] = useState([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+
+  const fileRef = useRef(null);
+
+  async function load() {
+    if (!targetUsername) return;
+    setLoading(true);
+    setError('');
+    try {
+      const { data } = await api.get(
+        `/users/${encodeURIComponent(targetUsername)}`
+      );
+      const d = data.data;
+      setProfile(d.user);
+      setBioText(d.user.bio || '');
+      setPlaylists(d.playlists || []);
+      setFollowersCount(d.followersCount || 0);
+      setFollowingCount(d.followingCount || 0);
+      setIsFollowing(!!d.isFollowing);
+    } catch (err) {
+      setError(err?.response?.data?.error || 'Could not load profile');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetUsername]);
+
+  async function onPickAvatar(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await fileToCompressedDataUrl(file, 320);
+      setSaving(true);
+      const { data } = await api.patch('/users/me', { avatarUrl: dataUrl });
+      updateUser({ avatarUrl: data.user.avatarUrl });
+      setProfile((prev) => (prev ? { ...prev, avatarUrl: data.user.avatarUrl } : prev));
+    } catch (err) {
+      alert(err?.response?.data?.error || err.message || 'Could not update photo');
+    } finally {
+      setSaving(false);
+      e.target.value = '';
+    }
+  }
+
+  async function saveBio(e) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { data } = await api.patch('/users/me', { bio: bioText });
+      updateUser({ bio: data.user.bio });
+      setProfile((prev) => (prev ? { ...prev, bio: data.user.bio } : prev));
+      setEditingBio(false);
+    } catch (err) {
+      alert(err?.response?.data?.error || 'Could not save bio');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleFollow() {
+    if (!profile || profile.isSelf || followBusy) return;
+    setFollowBusy(true);
+    try {
+      if (isFollowing) {
+        await api.delete(`/users/${encodeURIComponent(profile.username)}/follow`);
+        setIsFollowing(false);
+        setFollowersCount((c) => Math.max(0, c - 1));
+      } else {
+        await api.post(`/users/${encodeURIComponent(profile.username)}/follow`);
+        setIsFollowing(true);
+        setFollowersCount((c) => c + 1);
+      }
+    } catch (err) {
+      alert(err?.response?.data?.error || 'Could not follow');
+    } finally {
+      setFollowBusy(false);
+    }
+  }
+
+  async function openPeople(kind) {
+    if (!profile) return;
+    setPeopleModal(kind);
+    setPeopleLoading(true);
+    setPeopleList([]);
+    try {
+      const { data } = await api.get(
+        `/users/${encodeURIComponent(profile.username)}/${kind}`
+      );
+      setPeopleList(Array.isArray(data?.data) ? data.data : []);
+    } catch (_) {
+      setPeopleList([]);
+    } finally {
+      setPeopleLoading(false);
+    }
+  }
+
+  if (loading) return <p className="muted">Loading profile...</p>;
+  if (error) return <p className="error">{error}</p>;
+  if (!profile) return null;
+
+  const isOwn = isOwnByUrl || profile.isSelf;
+  const initials = profile.username.slice(0, 2).toUpperCase();
+
+  return (
+    <section className="profile-page">
+      {routeUsername && (
+        <button
+          type="button"
+          className="back-pill-btn"
+          onClick={() => navigate(-1)}
+        >
+          <IconArrowLeft size={18} />
+          <span>Back</span>
+        </button>
+      )}
+
+      <div className="profile-hero">
+        <div className="profile-avatar-wrap">
+          <div className="profile-avatar">
+            {profile.avatarUrl ? (
+              <img src={profile.avatarUrl} alt={profile.username} />
+            ) : (
+              <span>{initials}</span>
+            )}
+          </div>
+
+          {isOwn && (
+            <>
+              <button
+                type="button"
+                className="avatar-upload-btn"
+                onClick={() => fileRef.current?.click()}
+                title="Change profile photo"
+              >
+                <IconCamera size={16} />
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={onPickAvatar}
+              />
+            </>
+          )}
+        </div>
+
+        <div className="profile-main-info">
+          <div className="profile-eyebrow">{isOwn ? 'Your profile' : 'Profile'}</div>
+          <h1>@{profile.username}</h1>
+
+          {!editingBio ? (
+            <p className="profile-bio">
+              {profile.bio || (isOwn ? 'Add a bio to tell friends about your music taste.' : 'No bio yet.')}
+              {isOwn && (
+                <button
+                  type="button"
+                  className="inline-edit-btn"
+                  onClick={() => setEditingBio(true)}
+                >
+                  <IconEdit size={14} />
+                  <span>Edit</span>
+                </button>
+              )}
+            </p>
+          ) : (
+            <form onSubmit={saveBio} className="bio-edit-form">
+              <input
+                value={bioText}
+                onChange={(e) => setBioText(e.target.value)}
+                placeholder="Write something about your music taste..."
+                maxLength={200}
+              />
+              <button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingBio(false);
+                  setBioText(profile.bio || '');
+                }}
+              >
+                Cancel
+              </button>
+            </form>
+          )}
+
+          <div className="profile-stats">
+            <button
+              type="button"
+              className="stat-link"
+              onClick={() => openPeople('followers')}
+            >
+              <strong>{followersCount}</strong> <span>Followers</span>
+            </button>
+            <button
+              type="button"
+              className="stat-link"
+              onClick={() => openPeople('following')}
+            >
+              <strong>{followingCount}</strong> <span>Following</span>
+            </button>
+          </div>
+
+          {!isOwn && (
+            <button
+              type="button"
+              className={`follow-btn ${isFollowing ? 'following' : ''}`}
+              disabled={followBusy}
+              onClick={toggleFollow}
+            >
+              {isFollowing ? (
+                <>
+                  <IconUserCheck size={18} />
+                  <span>Following</span>
+                </>
+              ) : (
+                <>
+                  <IconUserPlus size={18} />
+                  <span>Follow</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="section-block">
+        <div className="section-head">
+          <h2 className="heading-with-icon">
+            <IconFolder size={20} />
+            <span>{isOwn ? 'Your Playlists' : 'Public Playlists'}</span>
+          </h2>
+        </div>
+
+        {playlists.length === 0 ? (
+          <p className="muted">No playlists to show yet.</p>
+        ) : (
+          <div className="playlist-grid">
+            {playlists.map((p) => (
+              <div key={p.id} className="playlist-card">
+                {isOwn ? (
+                  <Link to={`/playlists/${p.id}`}>
+                    <div className="playlist-card-icon">
+                      <IconMusic size={22} />
+                    </div>
+                    <h3>{p.name}</h3>
+                    <p className="muted">{p._count?.items ?? 0} tracks</p>
+                  </Link>
+                ) : (
+                  <div>
+                    <div className="playlist-card-icon">
+                      <IconMusic size={22} />
+                    </div>
+                    <h3>{p.name}</h3>
+                    <p className="muted">{p._count?.items ?? 0} tracks</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {peopleModal && (
+        <>
+          <div
+            className="lyrics-backdrop"
+            onClick={() => setPeopleModal(null)}
+          />
+          <aside className="lyrics-drawer open people-modal">
+            <div className="lyrics-drawer-header">
+              <div className="lyrics-drawer-heading">
+                <div className="lyrics-drawer-title">
+                  {peopleModal === 'followers' ? 'Followers' : 'Following'}
+                </div>
+                <div className="lyrics-drawer-artist">@{profile.username}</div>
+              </div>
+              <button
+                type="button"
+                className="lyrics-close-btn"
+                onClick={() => setPeopleModal(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="lyrics-body">
+              {peopleLoading ? (
+                <p className="muted">Loading...</p>
+              ) : peopleList.length === 0 ? (
+                <p className="muted">Nobody here yet.</p>
+              ) : (
+                <div className="people-list">
+                  {peopleList.map((u) => (
+                    <Link
+                      key={u.id}
+                      to={`/profile/${u.username}`}
+                      className="people-row"
+                      onClick={() => setPeopleModal(null)}
+                    >
+                      <div className="people-avatar small">
+                        {u.avatarUrl ? (
+                          <img src={u.avatarUrl} alt={u.username} />
+                        ) : (
+                          <span>{u.username.slice(0, 2).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div>
+                        <div className="people-name">@{u.username}</div>
+                        <div className="people-bio">{u.bio || 'Reverie listener'}</div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </aside>
+        </>
+      )}
+    </section>
+  );
+}

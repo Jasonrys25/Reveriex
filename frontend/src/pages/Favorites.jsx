@@ -11,7 +11,7 @@ export default function Favorites() {
     setLoading(true);
     api
       .get('/favorites')
-      .then(({ data }) => setFavs(data.data || []))
+      .then(({ data }) => setFavs(Array.isArray(data?.data) ? data.data : []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }
@@ -45,7 +45,7 @@ export default function Favorites() {
       {loading ? (
         <p className="muted">Loading...</p>
       ) : tracks.length === 0 ? (
-        <p className="muted">No liked songs yet. Click the heart on any track.</p>
+        <p className="muted">No liked songs yet. Click Like on any track.</p>
       ) : (
         <div className="track-list">
           {tracks.map((t, idx) => (

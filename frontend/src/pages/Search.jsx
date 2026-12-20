@@ -167,7 +167,9 @@ export default function Search() {
       )}
 
       {!loading && tracks.length === 0 && (
-        <p className="muted">No music or videos found. Try another artist or genre.</p>
+        <p className="muted">
+          No music or videos found. Try another artist or genre.
+        </p>
       )}
     </section>
   );

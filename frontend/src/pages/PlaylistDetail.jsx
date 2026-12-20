@@ -69,7 +69,7 @@ export default function PlaylistDetail() {
           </div>
           <h3>No tracks yet</h3>
           <p className="muted">
-            Search music and click the + button to add songs here.
+            Search music and click <strong>Playlist</strong> on any song to add it here.
           </p>
         </div>
       ) : (

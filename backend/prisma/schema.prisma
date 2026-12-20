@@ -19,10 +19,25 @@ model User {
   username  String        @unique
   password  String
   role      UserRole      @default(USER)
+  avatarUrl String?
+  bio       String?
   createdAt DateTime      @default(now())
   playlists Playlist[]
   favorites Favorite[]
   history   PlayHistory[]
+  following Follow[]      @relation("Follower")
+  followers Follow[]      @relation("Following")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
 }
 
 model Track {

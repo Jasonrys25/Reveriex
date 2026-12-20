@@ -12,7 +12,7 @@ export default function Playlists() {
   function load() {
     api
       .get('/playlists')
-      .then(({ data }) => setPlaylists(data.data || []))
+      .then(({ data }) => setPlaylists(Array.isArray(data?.data) ? data.data : []))
       .catch(() => {});
   }
 
@@ -32,6 +32,7 @@ export default function Playlists() {
       await api.post('/playlists', { name: trimmed });
       setName('');
       load();
+      window.dispatchEvent(new Event('playlists-updated'));
     } catch (err) {
       setError(err?.response?.data?.error || 'Could not create playlist');
     } finally {
@@ -44,6 +45,7 @@ export default function Playlists() {
     try {
       await api.delete(`/playlists/${id}`);
       load();
+      window.dispatchEvent(new Event('playlists-updated'));
     } catch (err) {
       setError(err?.response?.data?.error || 'Could not delete playlist');
     }
