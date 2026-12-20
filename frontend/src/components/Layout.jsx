@@ -53,9 +53,9 @@ export default function Layout() {
       <div className="shell-main">
         <aside className="sidebar-left">
           <div className="sidebar-box brand-box">
-            <div className="brand-badge">
-              <img src="/logo.png" alt="Reverie" className="brand-logo" />
-            </div>
+             <div className="brand-badge">
+               <img src="/logo.jpg?v=2" alt="Reverie" className="brand-logo" />
+             </div>
             <span className="brand-name">Reverie</span>
           </div>
 
