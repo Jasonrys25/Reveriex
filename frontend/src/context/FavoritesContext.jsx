@@ -38,22 +38,57 @@ export function FavoritesProvider({ children }) {
     if (!track?.audiusId) throw new Error('Invalid track');
 
     const id = track.audiusId;
+    const currentlyLiked = favoriteIds.has(id);
 
-    if (favoriteIds.has(id)) {
-      await api.delete(`/favorites/${encodeURIComponent(id)}`);
-      setFavorites((prev) =>
-        prev.filter((f) => f.track?.audiusId !== id)
-      );
-      return false;
+    // Optimistic update immediately so UI feels instant (0ms delay)
+    if (currentlyLiked) {
+      setFavorites((prev) => prev.filter((f) => f.track?.audiusId !== id));
+    } else {
+      const optimistic = {
+        id: `optimistic-${id}`,
+        userId: user.id,
+        track,
+        createdAt: new Date().toISOString(),
+      };
+      setFavorites((prev) => [
+        optimistic,
+        ...prev.filter((f) => f.track?.audiusId !== id),
+      ]);
     }
 
-    const { data } = await api.post('/favorites', track);
-    const created = data?.data;
-    setFavorites((prev) => [
-      created,
-      ...prev.filter((f) => f.track?.audiusId !== id),
-    ]);
-    return true;
+    try {
+      if (currentlyLiked) {
+        await api.delete(`/favorites/${encodeURIComponent(id)}`);
+        return false;
+      } else {
+        const { data } = await api.post('/favorites', track);
+        const created = data?.data;
+        if (created) {
+          setFavorites((prev) =>
+            prev.map((f) => (f.track?.audiusId === id ? created : f))
+          );
+        }
+        return true;
+      }
+    } catch (err) {
+      // Revert optimistic change if request fails
+      if (currentlyLiked) {
+        setFavorites((prev) => [
+          {
+            id: `revert-${id}`,
+            userId: user.id,
+            track,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.filter((f) => f.track?.audiusId !== id),
+        ]);
+      } else {
+        setFavorites((prev) =>
+          prev.filter((f) => f.track?.audiusId !== id)
+        );
+      }
+      throw err;
+    }
   }
 
   return (

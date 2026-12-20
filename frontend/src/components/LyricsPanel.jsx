@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { useFavorites } from '../context/FavoritesContext';
 import { usePlayer } from '../context/PlayerContext';
 import {
   IconMic,
@@ -14,6 +17,7 @@ import {
   IconRepeat,
   IconMaximize,
   IconMinimize,
+  IconHeart,
 } from './Icons';
 
 function fmt(sec) {
@@ -37,7 +41,6 @@ export default function LyricsPanel() {
     setLyricsOpen,
     lyricsFullscreen,
     setLyricsFullscreen,
-    toggleLyricsFullscreen,
     togglePlay,
     playNext,
     playPrev,
@@ -46,12 +49,22 @@ export default function LyricsPanel() {
     cycleRepeat,
   } = usePlayer();
 
+  const { user } = useAuth();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const navigate = useNavigate();
+
   const [cache, setCache] = useState({});
   const [loading, setLoading] = useState(false);
+  const [lyricOffset, setLyricOffset] = useState(0); // seconds added to lyric timestamps
+
   const activeLineRef = useRef(null);
 
   const currentId = currentTrack?.audiusId || null;
   const cached = currentId ? cache[currentId] : null;
+
+  useEffect(() => {
+    setLyricOffset(0);
+  }, [currentId]);
 
   useEffect(() => {
     if (!currentTrack || !currentId) return;
@@ -102,20 +115,47 @@ export default function LyricsPanel() {
   }, [currentId, currentTrack, cache]);
 
   const synced = cached?.synced || [];
-  const activeIndex = synced.reduce((acc, line, idx) => {
-    return progress >= line.time ? idx : acc;
-  }, -1);
+
+  // Account for optional user adjustment (e.g. YouTube MV intro/outro)
+  const adjustedProgress = Math.max(0, progress - lyricOffset);
+
+  let activeIndex = -1;
+  for (let i = 0; i < synced.length; i += 1) {
+    if (adjustedProgress >= synced[i].time - 0.15) {
+      activeIndex = i;
+    } else {
+      break;
+    }
+  }
+
+  function scrollToActive(smooth = true) {
+    if (!activeLineRef.current) return;
+    activeLineRef.current.scrollIntoView({
+      behavior: smooth ? 'smooth' : 'auto',
+      block: 'center',
+    });
+  }
+
+  // When maximizing, opening drawer, changing track, or lyrics finish loading,
+  // immediately jump to the current active line.
+  useEffect(() => {
+    if (!lyricsOpen && !lyricsFullscreen) return;
+
+    const t1 = setTimeout(() => scrollToActive(false), 40);
+    const t2 = setTimeout(() => scrollToActive(true), 220);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [lyricsFullscreen, lyricsOpen, currentId, synced.length]);
 
   useEffect(() => {
-    if (activeLineRef.current) {
-      activeLineRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-    }
+    if (!lyricsOpen && !lyricsFullscreen) return;
+    if (activeIndex < 0) return;
+    scrollToActive(true);
   }, [activeIndex, lyricsOpen, lyricsFullscreen]);
 
-  // Close fullscreen on Escape
   useEffect(() => {
     if (!lyricsFullscreen) return;
     function onKey(e) {
@@ -135,6 +175,32 @@ export default function LyricsPanel() {
   }
 
   if (!currentTrack) return null;
+
+  const artwork =
+    currentTrack.artworkUrl ||
+    (currentTrack.youtubeId
+      ? `https://i.ytimg.com/vi/${currentTrack.youtubeId}/hqdefault.jpg`
+      : '');
+
+  const liked = isFavorite(currentTrack.audiusId);
+
+  async function handleLike() {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    try {
+      await toggleFavorite(currentTrack);
+    } catch (err) {
+      alert(err?.response?.data?.error || err.message || 'Could not update favorite');
+    }
+  }
+
+  function handleSeekLine(lineTime) {
+    // If offset > 0, lyrics are delayed by offset, so actual audio time for line is lineTime + offset
+    const targetTime = Math.max(0, lineTime + lyricOffset);
+    seek(targetTime);
+  }
 
   const renderLyricsContent = () => {
     if (loading && !cached) {
@@ -180,7 +246,7 @@ export default function LyricsPanel() {
             className={`lyric-line ${idx === activeIndex ? 'active' : ''} ${
               lyricsFullscreen ? 'fullscreen-line' : ''
             }`}
-            onClick={() => seek(line.time)}
+            onClick={() => handleSeekLine(line.time)}
             title="Jump to this timestamp"
           >
             {line.text}
@@ -215,27 +281,62 @@ export default function LyricsPanel() {
     return null;
   };
 
-  // FULLSCREEN APPLE MUSIC / SPOTIFY-STYLE LYRICS VIEW
+  const syncControls = (
+    <div className="lyrics-sync-controls" title="Adjust lyric timing if the video has an intro/outro">
+      <button
+        type="button"
+        className="sync-btn"
+        onClick={() => setLyricOffset((o) => +(o - 0.5).toFixed(1))}
+        title="Lyrics appear earlier"
+      >
+        −0.5s
+      </button>
+      <span className="sync-value">
+        {lyricOffset === 0
+          ? 'Synced'
+          : `${lyricOffset > 0 ? '+' : ''}${lyricOffset.toFixed(1)}s`}
+      </span>
+      <button
+        type="button"
+        className="sync-btn"
+        onClick={() => setLyricOffset((o) => +(o + 0.5).toFixed(1))}
+        title="Delay lyrics (use if lyrics are ahead of audio)"
+      >
+        +0.5s
+      </button>
+    </div>
+  );
+
+  // FULLSCREEN LYRICS VIEW
   if (lyricsFullscreen) {
     return (
       <div className="lyrics-fullscreen">
-        <div className="lyrics-fs-bg" />
+        <div
+          className="lyrics-fs-bg"
+          style={artwork ? { backgroundImage: `url("${artwork}")` } : undefined}
+        />
+        <div className="lyrics-fs-overlay" />
 
         <header className="lyrics-fs-topbar">
           <button
             type="button"
             className="lyrics-fs-icon-btn"
             onClick={() => setLyricsFullscreen(false)}
-            title="Exit full screen"
+            title="Back (Esc)"
           >
             <IconArrowLeft size={24} />
           </button>
 
-          <div className="lyrics-fs-title">
-            <span>Lyrics</span>
+          <div className="lyrics-fs-track-pill">
+            {artwork && <img src={artwork} alt={currentTrack.title} />}
+            <div className="lyrics-fs-pill-meta">
+              <div className="lyrics-fs-pill-title">{currentTrack.title}</div>
+              <div className="lyrics-fs-pill-artist">{currentTrack.artist}</div>
+            </div>
           </div>
 
           <div className="lyrics-fs-top-right">
+            {syncControls}
             <button
               type="button"
               className="lyrics-fs-icon-btn"
@@ -247,13 +348,15 @@ export default function LyricsPanel() {
           </div>
         </header>
 
-        <main className="lyrics-fs-main">{renderLyricsContent()}</main>
+        <main className="lyrics-fs-main">
+          <div className="lyrics-fs-lines">{renderLyricsContent()}</div>
+        </main>
 
         <footer className="lyrics-fs-player">
           <div className="lyrics-fs-track-info">
-            {currentTrack.artworkUrl && (
+            {artwork && (
               <img
-                src={currentTrack.artworkUrl}
+                src={artwork}
                 alt={currentTrack.title}
                 className="lyrics-fs-art"
               />
@@ -262,6 +365,16 @@ export default function LyricsPanel() {
               <div className="lyrics-fs-track-title">{currentTrack.title}</div>
               <div className="lyrics-fs-track-artist">{currentTrack.artist}</div>
             </div>
+            {user && (
+              <button
+                type="button"
+                className={`lyrics-fs-icon-btn heart-btn ${liked ? 'liked' : ''}`}
+                onClick={handleLike}
+                title={liked ? 'Unlike' : 'Like'}
+              >
+                <IconHeart size={20} filled={liked} />
+              </button>
+            )}
           </div>
 
           <div className="lyrics-fs-controls">
@@ -306,7 +419,7 @@ export default function LyricsPanel() {
                 type="button"
                 className={`lyrics-fs-icon-btn ${repeat !== 'off' ? 'active' : ''}`}
                 onClick={cycleRepeat}
-                title="Repeat"
+                title={`Repeat: ${repeat}`}
               >
                 <IconRepeat size={20} />
               </button>
@@ -340,7 +453,7 @@ export default function LyricsPanel() {
     );
   }
 
-  // SIDE DRAWER MODE
+  // DRAWER MODE
   if (!lyricsOpen) return null;
 
   return (
@@ -377,6 +490,8 @@ export default function LyricsPanel() {
             </button>
           </div>
         </div>
+
+        <div className="lyrics-drawer-sync-row">{syncControls}</div>
 
         <div className="lyrics-body">{renderLyricsContent()}</div>
       </aside>

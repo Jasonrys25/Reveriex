@@ -279,16 +279,17 @@ export function PlayerProvider({ children }) {
   }, [ytPlayer, advanceToIndex]);
 
   function seek(time) {
+    const target = Math.max(0, Number(time) || 0);
     if (currentTrack?.source === 'youtube') {
       try {
-        ytPlayer?.seekTo?.(time, true);
+        ytPlayer?.seekTo?.(target, true);
       } catch (_) {}
-      setProgress(time);
+      setProgress(target);
       return;
     }
     if (audioRef.current) {
-      audioRef.current.currentTime = time;
-      setProgress(time);
+      audioRef.current.currentTime = target;
+      setProgress(target);
     }
   }
 
@@ -303,7 +304,26 @@ export function PlayerProvider({ children }) {
   }
 
   function toggleShuffle() {
-    setShuffle((prev) => !prev);
+    setShuffle((prev) => {
+      const next = !prev;
+      if (next) {
+        const q = queueRef.current;
+        const cur = q[indexRef.current];
+        if (q.length > 1 && cur) {
+          const others = q.filter((t) => t.audiusId !== cur.audiusId);
+          for (let i = others.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [others[i], others[j]] = [others[j], others[i]];
+          }
+          const newQ = [cur, ...others];
+          queueRef.current = newQ;
+          setQueue(newQ);
+          indexRef.current = 0;
+          setIndex(0);
+        }
+      }
+      return next;
+    });
   }
 
   function cycleRepeat() {
@@ -318,31 +338,40 @@ export function PlayerProvider({ children }) {
     setLyricsFullscreen((v) => !v);
   }
 
+  // Poll YouTube playback position frequently so lyrics stay tightly synced
   useEffect(() => {
     if (!ytPlayer || currentTrack?.source !== 'youtube') return;
 
-    const id = setInterval(() => {
+    const syncNow = () => {
       try {
         const t = ytPlayer.getCurrentTime?.();
         const d = ytPlayer.getDuration?.();
-        if (typeof t === 'number') setProgress(t);
+        if (typeof t === 'number' && !Number.isNaN(t)) setProgress(t);
         if (typeof d === 'number' && d > 0) setDuration(d);
       } catch (_) {}
-    }, 500);
+    };
 
+    syncNow();
+    const id = setInterval(syncNow, 250);
     return () => clearInterval(id);
   }, [ytPlayer, currentTrack]);
 
   const handleYtStateChange = useCallback(
     (state) => {
-      if (state === 1) setIsPlaying(true);
+      if (state === 1) {
+        setIsPlaying(true);
+        try {
+          const t = ytPlayer?.getCurrentTime?.();
+          if (typeof t === 'number') setProgress(t);
+        } catch (_) {}
+      }
       if (state === 2) setIsPlaying(false);
       if (state === 0) {
         setIsPlaying(false);
         playNext();
       }
     },
-    [playNext]
+    [playNext, ytPlayer]
   );
 
   return (

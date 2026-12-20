@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
+import { useFavorites } from '../context/FavoritesContext';
 import {
   IconPlay,
   IconPause,
@@ -28,12 +30,14 @@ export default function TrackRow({
 }) {
   const { playTrack, currentTrack, isPlaying, togglePlay } = usePlayer();
   const { user } = useAuth();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const navigate = useNavigate();
 
-  const [fav, setFav] = useState(false);
-  const [busyFav, setBusyFav] = useState(false);
-  const [playlists, setPlaylists] = useState(null);
+  const [playlists, setPlaylists] = useState([]);
   const [showPicker, setShowPicker] = useState(false);
-  const [addMsg, setAddMsg] = useState('');
+  const [newPlaylistName, setNewPlaylistName] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [msg, setMsg] = useState('');
 
   const fallbackArt = track.youtubeId
     ? `https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`
@@ -46,6 +50,12 @@ export default function TrackRow({
   }, [track.audiusId, track.artworkUrl, fallbackArt]);
 
   const isCurrent = currentTrack?.audiusId === track.audiusId;
+  const liked = isFavorite(track.audiusId);
+
+  function showToast(text) {
+    setMsg(text);
+    setTimeout(() => setMsg(''), 1800);
+  }
 
   function handlePlay() {
     if (isCurrent) {
@@ -55,40 +65,35 @@ export default function TrackRow({
     }
   }
 
-  async function toggleFavorite() {
-    if (!user || busyFav) return;
-
-    setBusyFav(true);
-    const next = !fav;
-    setFav(next); // optimistic UI
-
+  async function handleLike() {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
     try {
-      if (next) {
-        await api.post('/favorites', track);
-      } else {
-        await api.delete(`/favorites/${encodeURIComponent(track.audiusId)}`);
-      }
+      // FavoritesContext updates state optimistically before await
+      const nowLiked = await toggleFavorite(track);
+      showToast(nowLiked ? 'Liked' : 'Unliked');
     } catch (err) {
-      console.error('Favorite failed:', err?.response?.data || err);
-      setFav(!next); // revert on failure
-    } finally {
-      setBusyFav(false);
+      alert(err?.response?.data?.error || err.message || 'Could not update favorite');
     }
   }
 
   async function openPlaylistPicker() {
-    if (!user) return;
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
     if (showPicker) {
       setShowPicker(false);
       return;
     }
-
     try {
       const { data } = await api.get('/playlists');
-      setPlaylists(data.data || []);
+      setPlaylists(Array.isArray(data?.data) ? data.data : []);
       setShowPicker(true);
     } catch (err) {
-      console.error('Load playlists failed:', err?.response?.data || err);
+      alert(err?.response?.data?.error || 'Could not load playlists');
     }
   }
 
@@ -96,11 +101,32 @@ export default function TrackRow({
     try {
       await api.post(`/playlists/${playlistId}/tracks`, track);
       setShowPicker(false);
-      setAddMsg(`Added to ${playlistName}`);
-      setTimeout(() => setAddMsg(''), 2000);
+      window.dispatchEvent(new Event('playlists-updated'));
+      showToast(`Added to ${playlistName}`);
     } catch (err) {
-      console.error('Add to playlist failed:', err?.response?.data || err);
       alert(err?.response?.data?.error || 'Could not add to playlist');
+    }
+  }
+
+  async function createAndAdd(e) {
+    e.preventDefault();
+    const name = newPlaylistName.trim();
+    if (!name || creating) return;
+
+    setCreating(true);
+    try {
+      const { data } = await api.post('/playlists', { name });
+      const playlist = data.data;
+      await api.post(`/playlists/${playlist.id}/tracks`, track);
+      setPlaylists((prev) => [playlist, ...prev]);
+      setNewPlaylistName('');
+      setShowPicker(false);
+      window.dispatchEvent(new Event('playlists-updated'));
+      showToast(`Added to "${playlist.name}"`);
+    } catch (err) {
+      alert(err?.response?.data?.error || 'Could not create playlist');
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -147,63 +173,77 @@ export default function TrackRow({
         <div className="track-artist">{track.artist}</div>
       </div>
 
-      {addMsg && <span className="added-toast">{addMsg}</span>}
+      {msg && <span className="added-toast">{msg}</span>}
 
       <span className="track-duration">{fmt(track.duration)}</span>
 
-      {user && (
-        <button
-          type="button"
-          className={`icon-btn heart-btn ${fav ? 'liked' : ''}`}
-          onClick={toggleFavorite}
-          disabled={busyFav}
-          title={fav ? 'Remove from favorites' : 'Add to favorites'}
-        >
-          <IconHeart size={18} filled={fav} />
-        </button>
-      )}
-
-      {user && !onRemoved && (
-        <div className="playlist-picker-wrap">
+      <div className="track-actions">
+        {user && (
           <button
             type="button"
-            className="icon-btn plus-btn"
-            onClick={openPlaylistPicker}
-            title="Add to playlist"
+            className={`row-action-btn heart-btn ${liked ? 'liked' : ''}`}
+            onClick={handleLike}
+            title={liked ? 'Remove from Liked Songs' : 'Like song'}
           >
-            <IconPlus size={18} />
+            <IconHeart size={15} filled={liked} />
+            <span>{liked ? 'Liked' : 'Like'}</span>
           </button>
+        )}
 
-          {showPicker && (
-            <div className="playlist-picker">
-              {playlists && playlists.length > 0 ? (
-                playlists.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => addToPlaylist(p.id, p.name)}
-                  >
-                    {p.name}
+        {user && !onRemoved && (
+          <div className="playlist-picker-wrap">
+            <button
+              type="button"
+              className="row-action-btn"
+              onClick={openPlaylistPicker}
+              title="Add to playlist"
+            >
+              <IconPlus size={15} />
+              <span>Playlist</span>
+            </button>
+
+            {showPicker && (
+              <div className="playlist-picker">
+                {playlists.length > 0 ? (
+                  playlists.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => addToPlaylist(p.id, p.name)}
+                    >
+                      {p.name}
+                    </button>
+                  ))
+                ) : (
+                  <span className="muted picker-empty">No playlists yet</span>
+                )}
+
+                <form onSubmit={createAndAdd} className="picker-create-form">
+                  <input
+                    value={newPlaylistName}
+                    onChange={(e) => setNewPlaylistName(e.target.value)}
+                    placeholder="New playlist..."
+                  />
+                  <button type="submit" disabled={creating}>
+                    {creating ? '...' : 'Add'}
                   </button>
-                ))
-              ) : (
-                <span className="muted">No playlists yet</span>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+                </form>
+              </div>
+            )}
+          </div>
+        )}
 
-      {onRemoved && (
-        <button
-          type="button"
-          className="icon-btn remove-btn"
-          onClick={() => onRemoved(track)}
-          title="Remove"
-        >
-          <IconClose size={16} />
-        </button>
-      )}
+        {onRemoved && (
+          <button
+            type="button"
+            className="icon-btn remove-btn"
+            onClick={() => onRemoved(track)}
+            title="Remove"
+          >
+            <IconClose size={16} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
