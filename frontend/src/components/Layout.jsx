@@ -17,7 +17,6 @@ import {
   IconMusic,
   IconFlame,
   IconMic,
-  IconGlobe,
   IconHeadphones,
   IconLogOut,
   IconUser,

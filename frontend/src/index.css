@@ -1879,3 +1879,212 @@ button.danger:hover {
 .search-form {
   display: none;
 }
+
+/* Ensure no old second search form ever shows */
+.search-form {
+  display: none !important;
+}
+
+.search-page h1 {
+  display: none;
+}
+
+.searchbar-wrap {
+  position: relative;
+  flex: 0 1 440px;
+  min-width: 240px;
+  z-index: 80;
+}
+
+.searchbar-wrap .search-pill {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #242424;
+  border-radius: 999px;
+  padding: 0 16px;
+  height: 44px;
+}
+
+.search-clear-btn {
+  background: transparent;
+  color: #b3b3b3;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 50%;
+}
+.search-clear-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.search-popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: #181818;
+  border: 1px solid #333;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  z-index: 100;
+  animation: slideUp 0.18s ease;
+}
+
+.search-popup-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.search-popup-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.search-popup-item:hover {
+  background: #282828;
+  transform: translateX(3px);
+}
+
+.search-popup-thumb {
+  position: relative;
+  width: 58px;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #2a2a2a;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.search-popup-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.search-popup-play {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.search-popup-item:hover .search-popup-play {
+  opacity: 1;
+}
+
+.search-popup-info {
+  min-width: 0;
+  flex: 1;
+}
+.search-popup-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-popup-artist {
+  font-size: 0.78rem;
+  color: #b3b3b3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-popup-seeall {
+  width: 100%;
+  background: #222;
+  color: #1ed760;
+  font-weight: 800;
+  padding: 12px;
+  border-radius: 0;
+  border-top: 1px solid #2c2c2c;
+}
+.search-popup-seeall:hover {
+  background: #2a2a2a;
+}
+
+.media-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.media-card {
+  background: #181818;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.media-card:hover {
+  background: #282828;
+  transform: translateY(-5px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+}
+.media-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #2a2a2a;
+  margin-bottom: 10px;
+  display: grid;
+  place-items: center;
+}
+.media-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+.media-card:hover .media-card-thumb img {
+  transform: scale(1.06);
+}
+.media-card-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #1db954;
+  color: #000;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(8px) scale(0.9);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.media-card:hover .media-card-play {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.media-card-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.media-card-artist {
+  font-size: 0.8rem;
+  color: #b3b3b3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

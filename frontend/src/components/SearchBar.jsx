@@ -22,39 +22,37 @@ function artOf(t) {
 export default function SearchBar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { playTrack } = usePlayer();
 
-  const urlQuery = location.pathname === '/search' ? searchParams.get('q') || '' : '';
+  const isSearchPage = location.pathname === '/search';
+  const urlQuery = isSearchPage ? searchParams.get('q') || '' : '';
 
   const [term, setTerm] = useState(urlQuery);
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const wrapRef = useRef(null);
-  const skipNextSync = useRef(false);
 
-  // Keep input synced when URL changes externally
+  const wrapRef = useRef(null);
+  const skipSyncRef = useRef(false);
+
   useEffect(() => {
-    if (skipNextSync.current) {
-      skipNextSync.current = false;
+    if (skipSyncRef.current) {
+      skipSyncRef.current = false;
       return;
     }
     setTerm(urlQuery);
   }, [urlQuery]);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     function onDown(e) {
-      if (!wrapRef.current?.contains(e.target)) {
-        setOpen(false);
-      }
+      if (!wrapRef.current?.contains(e.target)) setOpen(false);
     }
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
-  // Debounced live search as user types
+  // Live popup search + live sync on /search page (no Enter required)
   useEffect(() => {
     const q = term.trim();
 
@@ -62,6 +60,11 @@ export default function SearchBar() {
       setResults([]);
       setLoading(false);
       setOpen(false);
+
+      if (isSearchPage && urlQuery) {
+        skipSyncRef.current = true;
+        navigate('/search', { replace: true });
+      }
       return;
     }
 
@@ -79,31 +82,17 @@ export default function SearchBar() {
       } finally {
         setLoading(false);
       }
-    }, 320);
+    }, 250);
 
-    return () => clearTimeout(timer);
-  }, [term]);
-
-  // Live-update the Search page while typing when already on /search
-  useEffect(() => {
-    if (location.pathname !== '/search') return;
-    const q = term.trim();
-    const current = searchParams.get('q') || '';
-
-    if (q === current) return;
-
-    const timer = setTimeout(() => {
-      skipNextSync.current = true;
-      if (q) {
-        navigate(`/search?q=${encodeURIComponent(q)}`, { replace: true });
-      } else {
-        navigate('/search', { replace: true });
-      }
-    }, 350);
+    // Update the /search page live as user types
+    if (isSearchPage && q !== urlQuery) {
+      skipSyncRef.current = true;
+      setSearchParams({ q }, { replace: true });
+    }
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [term, location.pathname]);
+  }, [term, isSearchPage]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -153,7 +142,7 @@ export default function SearchBar() {
             }}
             title="Clear search"
           >
-            ×
+            <IconClose size={16} />
           </button>
         )}
       </form>
@@ -185,7 +174,11 @@ export default function SearchBar() {
                       onClick={() => playFromPopup(t)}
                     >
                       <div className="search-popup-thumb">
-                        {cover ? <img src={cover} alt={t.title} /> : <IconMusic size={18} />}
+                        {cover ? (
+                          <img src={cover} alt={t.title} />
+                        ) : (
+                          <IconMusic size={18} />
+                        )}
                         <span className="search-popup-play">
                           <IconPlay size={14} />
                         </span>

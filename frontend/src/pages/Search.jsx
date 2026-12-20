@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import { usePlayer } from '../context/PlayerContext';
-import { IconPlay, IconMusic, IconFlame } from '../components/Icons';
+import { IconPlay, IconMusic, IconFlame, IconSearch } from '../components/Icons';
 
 const QUICK_CHIPS = [
   'Hip Hop',
@@ -35,14 +35,13 @@ export default function Search() {
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Live fetch whenever ?q= changes (also updates as user types in top search bar)
   useEffect(() => {
     let cancelled = false;
     const query = q.trim();
 
     if (!query) {
-      // Show Trending PH when search is empty
       setLoading(true);
+      setTracks([]);
       api
         .get('/tracks/youtube/trending?region=PH&limit=25')
         .then(({ data }) => {
@@ -61,6 +60,8 @@ export default function Search() {
     }
 
     setLoading(true);
+    setTracks([]);
+
     api
       .get(`/tracks/youtube/search?q=${encodeURIComponent(query)}&limit=30`)
       .then(({ data }) => {
@@ -90,7 +91,9 @@ export default function Search() {
         {QUICK_CHIPS.map((chip) => (
           <button
             key={chip}
-            className={`genre-chip ${q.toLowerCase() === chip.toLowerCase() ? 'active' : ''}`}
+            className={`genre-chip ${
+              q.toLowerCase() === chip.toLowerCase() ? 'active' : ''
+            }`}
             onClick={() => clickChip(chip)}
           >
             {chip}
@@ -101,7 +104,7 @@ export default function Search() {
       <div className="search-heading">
         {q.trim() ? (
           <h2>
-            Music & Videos for <span>“{q}”</span>
+            Music &amp; Videos for <span>“{q}”</span>
           </h2>
         ) : (
           <h2 className="heading-with-icon">
@@ -121,7 +124,6 @@ export default function Search() {
 
       {!loading && tracks.length > 0 && (
         <>
-          {/* Video / music cards that pop up */}
           <div className="media-card-grid">
             {tracks.slice(0, 6).map((t) => {
               const cover = artOf(t);
@@ -150,7 +152,6 @@ export default function Search() {
             })}
           </div>
 
-          {/* Full list */}
           <div className="track-list">
             {tracks.map((t, idx) => (
               <TrackRow
