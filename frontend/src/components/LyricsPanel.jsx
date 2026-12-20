@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { usePlayer } from '../context/PlayerContext';
 import {
-  IconMic,
   IconClose,
   IconMusic,
   IconArrowLeft,
@@ -15,7 +14,6 @@ import {
   IconNext,
   IconShuffle,
   IconRepeat,
-  IconMaximize,
   IconMinimize,
   IconHeart,
 } from './Icons';
@@ -55,12 +53,18 @@ export default function LyricsPanel() {
 
   const [cache, setCache] = useState({});
   const [loading, setLoading] = useState(false);
-  const [lyricOffset, setLyricOffset] = useState(0); // seconds added to lyric timestamps
+  const [lyricOffset, setLyricOffset] = useState(0);
 
   const activeLineRef = useRef(null);
+  const scrollContainerRef = useRef(null);
 
   const currentId = currentTrack?.audiusId || null;
   const cached = currentId ? cache[currentId] : null;
+
+  // Local safe toggle so it can never be undefined
+  function toggleFullscreen() {
+    setLyricsFullscreen(!lyricsFullscreen);
+  }
 
   useEffect(() => {
     setLyricOffset(0);
@@ -116,7 +120,7 @@ export default function LyricsPanel() {
 
   const synced = cached?.synced || [];
 
-  // Account for optional user adjustment (e.g. YouTube MV intro/outro)
+  // Adjusted progress for optional lyric offset (+0.5s / -0.5s)
   const adjustedProgress = Math.max(0, progress - lyricOffset);
 
   let activeIndex = -1;
@@ -136,8 +140,7 @@ export default function LyricsPanel() {
     });
   }
 
-  // When maximizing, opening drawer, changing track, or lyrics finish loading,
-  // immediately jump to the current active line.
+  // Immediately jump to current lyric line when opening fullscreen or drawer
   useEffect(() => {
     if (!lyricsOpen && !lyricsFullscreen) return;
 
@@ -150,12 +153,14 @@ export default function LyricsPanel() {
     };
   }, [lyricsFullscreen, lyricsOpen, currentId, synced.length]);
 
+  // Keep scrolling as the active line changes
   useEffect(() => {
     if (!lyricsOpen && !lyricsFullscreen) return;
     if (activeIndex < 0) return;
     scrollToActive(true);
   }, [activeIndex, lyricsOpen, lyricsFullscreen]);
 
+  // Close fullscreen on Escape
   useEffect(() => {
     if (!lyricsFullscreen) return;
     function onKey(e) {
@@ -197,7 +202,6 @@ export default function LyricsPanel() {
   }
 
   function handleSeekLine(lineTime) {
-    // If offset > 0, lyrics are delayed by offset, so actual audio time for line is lineTime + offset
     const targetTime = Math.max(0, lineTime + lyricOffset);
     seek(targetTime);
   }
@@ -282,7 +286,10 @@ export default function LyricsPanel() {
   };
 
   const syncControls = (
-    <div className="lyrics-sync-controls" title="Adjust lyric timing if the video has an intro/outro">
+    <div
+      className="lyrics-sync-controls"
+      title="Adjust lyric timing if the video has an intro/outro"
+    >
       <button
         type="button"
         className="sync-btn"
@@ -348,7 +355,7 @@ export default function LyricsPanel() {
           </div>
         </header>
 
-        <main className="lyrics-fs-main">
+        <main className="lyrics-fs-main" ref={scrollContainerRef}>
           <div className="lyrics-fs-lines">{renderLyricsContent()}</div>
         </main>
 
@@ -453,7 +460,7 @@ export default function LyricsPanel() {
     );
   }
 
-  // DRAWER MODE
+  // SIDE DRAWER MODE
   if (!lyricsOpen) return null;
 
   return (
@@ -463,10 +470,7 @@ export default function LyricsPanel() {
       <aside className="lyrics-drawer open" aria-label="Lyrics">
         <div className="lyrics-drawer-header">
           <div className="lyrics-drawer-heading">
-            <div className="lyrics-drawer-title">
-              <IconMic size={16} />
-              <span>Live Lyrics</span>
-            </div>
+            <div className="lyrics-drawer-title">Live Lyrics</div>
             <div className="lyrics-drawer-track">{currentTrack.title}</div>
             <div className="lyrics-drawer-artist">{currentTrack.artist}</div>
           </div>
@@ -475,10 +479,10 @@ export default function LyricsPanel() {
             <button
               type="button"
               className="lyrics-close-btn"
-              onClick={toggleLyricsFullscreen}
+              onClick={toggleFullscreen}
               title="Full screen lyrics"
             >
-              <IconMaximize size={15} />
+              <IconMinimize size={15} />
             </button>
             <button
               type="button"

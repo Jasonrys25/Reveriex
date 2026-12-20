@@ -16,15 +16,15 @@ import {
   IconShield,
   IconMusic,
   IconFlame,
-  IconMic,
   IconHeadphones,
   IconLogOut,
   IconUser,
+  IconUsers,
 } from './Icons';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { currentTrack, queue, index, toggleLyrics, lyricsOpen } = usePlayer();
+  const { currentTrack, queue, index } = usePlayer();
   const navigate = useNavigate();
 
   const [playlists, setPlaylists] = useState([]);
@@ -34,10 +34,19 @@ export default function Layout() {
       setPlaylists([]);
       return;
     }
-    api
-      .get('/playlists')
-      .then(({ data }) => setPlaylists(data.data || []))
-      .catch(() => {});
+
+    const loadPlaylists = () => {
+      api
+        .get('/playlists')
+        .then(({ data }) =>
+          setPlaylists(Array.isArray(data?.data) ? data.data : [])
+        )
+        .catch(() => {});
+    };
+
+    loadPlaylists();
+    window.addEventListener('playlists-updated', loadPlaylists);
+    return () => window.removeEventListener('playlists-updated', loadPlaylists);
   }, [user]);
 
   function handleLogout() {
@@ -53,9 +62,9 @@ export default function Layout() {
       <div className="shell-main">
         <aside className="sidebar-left">
           <div className="sidebar-box brand-box">
-             <div className="brand-badge">
-               <img src="/logo.jpg?v=2" alt="Reverie" className="brand-logo" />
-             </div>
+            <div className="brand-badge">
+              <img src="/logo.jpg?v=2" alt="Reverie" className="brand-logo" />
+            </div>
             <span className="brand-name">Reverie</span>
           </div>
 
@@ -91,6 +100,14 @@ export default function Layout() {
                   <NavLink to="/playlists" className="lib-item">
                     <IconFolder size={18} />
                     <span>All Playlists</span>
+                  </NavLink>
+                  <NavLink to="/people" className="lib-item">
+                    <IconUsers size={18} />
+                    <span>Find People</span>
+                  </NavLink>
+                  <NavLink to="/profile" className="lib-item">
+                    <IconUser size={18} />
+                    <span>My Profile</span>
                   </NavLink>
                 </>
               )}
@@ -140,11 +157,21 @@ export default function Layout() {
             <div className="header-auth">
               {user ? (
                 <>
-                  <span className="user-chip">
-                    <IconUser size={16} />
+                  <Link to="/profile" className="user-chip user-chip-link">
+                    {user.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.username}
+                        className="chip-avatar"
+                      />
+                    ) : (
+                      <span className="chip-avatar fallback">
+                        {user.username.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
                     <span>@{user.username}</span>
                     {user.role === 'ADMIN' && <IconShield size={14} />}
-                  </span>
+                  </Link>
                   <button className="pill-btn icon-pill" onClick={handleLogout}>
                     <IconLogOut size={16} />
                     <span>Log out</span>
@@ -188,17 +215,6 @@ export default function Layout() {
               <div className="np-title">{currentTrack.title}</div>
               <div className="np-artist">{currentTrack.artist}</div>
 
-              <button
-                type="button"
-                className={`lyrics-pill-btn full-width ${
-                  lyricsOpen ? 'active' : ''
-                }`}
-                onClick={toggleLyrics}
-              >
-                <IconMic size={16} />
-                <span>{lyricsOpen ? 'Hide Lyrics' : 'Show Live Lyrics'}</span>
-              </button>
-
               {upNext.length > 0 && (
                 <div className="queue-preview">
                   <div className="queue-label">Next in queue</div>
@@ -218,7 +234,7 @@ export default function Layout() {
               </div>
               <h3>Start listening</h3>
               <p className="muted">
-                Play any track to see details, lyrics, and up-next queue here.
+                Play any track to see details and up-next queue here.
               </p>
             </div>
           )}

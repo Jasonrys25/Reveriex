@@ -84,12 +84,9 @@ export default function PlayerBar() {
   }
 
   function handleLyricsClick() {
-    if (lyricsFullscreen) {
-      setLyricsFullscreen(false);
-    } else {
-      setLyricsFullscreen(true);
-      setLyricsOpen(false);
-    }
+    if (!currentTrack) return;
+    setLyricsFullscreen(!lyricsFullscreen);
+    if (lyricsOpen) setLyricsOpen(false);
   }
 
   return (
@@ -221,6 +218,7 @@ export default function PlayerBar() {
           type="button"
           className={`lyrics-pill-btn ${lyricsFullscreen || lyricsOpen ? 'active' : ''}`}
           onClick={handleLyricsClick}
+          disabled={!currentTrack}
           title="Full screen lyrics"
           aria-label="Toggle Full Screen Lyrics"
         >
