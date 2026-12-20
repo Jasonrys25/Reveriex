@@ -13,7 +13,6 @@ const {
 
 const router = Router();
 
-// GET /api/tracks/youtube/trending?region=PH&limit=30
 router.get('/youtube/trending', async (req, res, next) => {
   try {
     const region = String(req.query.region || 'PH').toUpperCase();
@@ -25,7 +24,6 @@ router.get('/youtube/trending', async (req, res, next) => {
   }
 });
 
-// GET /api/tracks/youtube/related?videoId=...&q=...&artist=...&limit=15
 router.get('/youtube/related', async (req, res, next) => {
   try {
     const { videoId = '', q = '', artist = '' } = req.query;
@@ -44,7 +42,6 @@ router.get('/youtube/related', async (req, res, next) => {
   }
 });
 
-// GET /api/tracks/youtube/search?q=bruno+mars
 router.get('/youtube/search', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim();
@@ -58,7 +55,6 @@ router.get('/youtube/search', async (req, res, next) => {
   }
 });
 
-// Old Audius endpoints kept as fallback, but frontend no longer uses them
 router.get('/search', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim();

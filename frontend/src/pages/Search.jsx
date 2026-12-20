@@ -75,10 +75,7 @@ export default function Search() {
       .catch((err) => {
         if (!cancelled) {
           setTracks([]);
-          setError(
-            err?.response?.data?.error ||
-              'Search failed. YouTube API quota may be exceeded — try again later.'
-          );
+          setError(err?.response?.data?.error || 'Search failed. Try again shortly.');
         }
       })
       .finally(() => {
@@ -133,7 +130,11 @@ export default function Search() {
         </div>
       )}
 
-      {!loading && error && <p className="error">{error}</p>}
+      {!loading && error && (
+        <div className="error-message-box">
+          <p>{error}</p>
+        </div>
+      )}
 
       {!loading && !error && tracks.length > 0 && (
         <>

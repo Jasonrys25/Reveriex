@@ -17,7 +17,6 @@ function publicUser(u, extra = {}) {
   };
 }
 
-// GET /api/users/search?q=
 router.get('/search', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim();
@@ -57,7 +56,6 @@ router.get('/search', async (req, res, next) => {
   }
 });
 
-// GET /api/users/suggestions
 router.get('/suggestions', async (req, res, next) => {
   try {
     const users = await prisma.user.findMany({
@@ -96,9 +94,8 @@ router.get('/suggestions', async (req, res, next) => {
   }
 });
 
-// PATCH /api/users/me
 const updateMeSchema = z.object({
-  avatarUrl: z.string().max(900000).nullable().optional(),
+  avatarUrl: z.string().max(9000000).nullable().optional(),
   bio: z.string().max(200).nullable().optional(),
 });
 
@@ -141,7 +138,6 @@ router.patch('/me', async (req, res, next) => {
   }
 });
 
-// GET /api/users/:username
 router.get('/:username', async (req, res, next) => {
   try {
     const target = await prisma.user.findUnique({
@@ -187,7 +183,6 @@ router.get('/:username', async (req, res, next) => {
   }
 });
 
-// POST /api/users/:username/follow
 router.post('/:username/follow', async (req, res, next) => {
   try {
     const target = await prisma.user.findUnique({
@@ -218,7 +213,6 @@ router.post('/:username/follow', async (req, res, next) => {
   }
 });
 
-// DELETE /api/users/:username/follow
 router.delete('/:username/follow', async (req, res, next) => {
   try {
     const target = await prisma.user.findUnique({
@@ -239,7 +233,6 @@ router.delete('/:username/follow', async (req, res, next) => {
   }
 });
 
-// GET /api/users/:username/followers
 router.get('/:username/followers', async (req, res, next) => {
   try {
     const target = await prisma.user.findUnique({
@@ -273,7 +266,6 @@ router.get('/:username/followers', async (req, res, next) => {
   }
 });
 
-// GET /api/users/:username/following
 router.get('/:username/following', async (req, res, next) => {
   try {
     const target = await prisma.user.findUnique({

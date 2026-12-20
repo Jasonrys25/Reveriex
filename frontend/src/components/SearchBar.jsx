@@ -80,7 +80,7 @@ export default function SearchBar() {
       } finally {
         setLoading(false);
       }
-    }, 250);
+    }, 900);
 
     if (isSearchPage && q !== urlQuery) {
       lastSentUrlQuery.current = q;
