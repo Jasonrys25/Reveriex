@@ -2213,3 +2213,30 @@ button.danger:hover {
   align-items: center;
   justify-content: space-between;
 }
+
+/* Fix squished inline title/eyebrow */
+.section-eyebrow {
+  display: block !important;
+  color: #b3b3b3;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+
+.hero-title,
+.heading-with-icon {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.trending-hero {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.search-page .search-form {
+  display: none !important;
+}
