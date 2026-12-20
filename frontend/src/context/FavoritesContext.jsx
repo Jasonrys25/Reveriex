@@ -17,7 +17,9 @@ export function FavoritesProvider({ children }) {
     setLoading(true);
     api
       .get('/favorites')
-      .then(({ data }) => setFavorites(Array.isArray(data?.data) ? data.data : []))
+      .then(({ data }) =>
+        setFavorites(Array.isArray(data?.data) ? data.data : [])
+      )
       .catch(() => setFavorites([]))
       .finally(() => setLoading(false));
   }, [user]);
@@ -39,7 +41,9 @@ export function FavoritesProvider({ children }) {
 
     if (favoriteIds.has(id)) {
       await api.delete(`/favorites/${encodeURIComponent(id)}`);
-      setFavorites((prev) => prev.filter((f) => f.track?.audiusId !== id));
+      setFavorites((prev) =>
+        prev.filter((f) => f.track?.audiusId !== id)
+      );
       return false;
     }
 

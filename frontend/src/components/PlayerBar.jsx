@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
-import api from '../api/client';
+import { useFavorites } from '../context/FavoritesContext';
 import {
   IconShuffle,
   IconPrev,
@@ -33,7 +34,9 @@ export default function PlayerBar() {
     shuffle,
     repeat,
     lyricsOpen,
-    toggleLyrics,
+    lyricsFullscreen,
+    setLyricsFullscreen,
+    setLyricsOpen,
     audioRef,
     togglePlay,
     playNext,
@@ -47,13 +50,11 @@ export default function PlayerBar() {
   } = usePlayer();
 
   const { user } = useAuth();
-  const [liked, setLiked] = useState(false);
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const navigate = useNavigate();
 
   const isYouTube = currentTrack?.source === 'youtube';
-
-  useEffect(() => {
-    setLiked(false);
-  }, [currentTrack?.audiusId]);
+  const liked = currentTrack ? isFavorite(currentTrack.audiusId) : false;
 
   useEffect(() => {
     const el = audioRef.current;
@@ -69,17 +70,26 @@ export default function PlayerBar() {
     else el.pause();
   }, [currentTrack, isPlaying, isYouTube, audioRef, volume]);
 
-  async function toggleFavorite() {
-    if (!user || !currentTrack) return;
+  async function handleLike() {
+    if (!currentTrack) return;
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
     try {
-      if (liked) {
-        await api.delete(`/favorites/${encodeURIComponent(currentTrack.audiusId)}`);
-        setLiked(false);
-      } else {
-        await api.post('/favorites', currentTrack);
-        setLiked(true);
-      }
-    } catch (_) {}
+      await toggleFavorite(currentTrack);
+    } catch (err) {
+      alert(err?.response?.data?.error || err.message || 'Could not update favorite');
+    }
+  }
+
+  function handleLyricsClick() {
+    if (lyricsFullscreen) {
+      setLyricsFullscreen(false);
+    } else {
+      setLyricsFullscreen(true);
+      setLyricsOpen(false);
+    }
   }
 
   return (
@@ -125,11 +135,13 @@ export default function PlayerBar() {
 
             {user && (
               <button
-                className={`icon-btn heart-btn ${liked ? 'liked' : ''}`}
-                onClick={toggleFavorite}
-                title={liked ? 'Remove from favorites' : 'Add to favorites'}
+                type="button"
+                className={`row-action-btn heart-btn ${liked ? 'liked' : ''}`}
+                onClick={handleLike}
+                title={liked ? 'Remove from Liked Songs' : 'Like song'}
               >
-                <IconHeart size={18} filled={liked} />
+                <IconHeart size={16} filled={liked} />
+                <span>{liked ? 'Liked' : 'Like'}</span>
               </button>
             )}
           </>
@@ -207,10 +219,10 @@ export default function PlayerBar() {
       <div className="player-right">
         <button
           type="button"
-          className={`lyrics-pill-btn ${lyricsOpen ? 'active' : ''}`}
-          onClick={toggleLyrics}
-          title="Show lyrics"
-          aria-label="Toggle Lyrics"
+          className={`lyrics-pill-btn ${lyricsFullscreen || lyricsOpen ? 'active' : ''}`}
+          onClick={handleLyricsClick}
+          title="Full screen lyrics"
+          aria-label="Toggle Full Screen Lyrics"
         >
           <IconMic size={16} />
           <span>Lyrics</span>

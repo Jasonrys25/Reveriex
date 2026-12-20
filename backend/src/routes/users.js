@@ -17,6 +17,7 @@ function publicUser(u, extra = {}) {
   };
 }
 
+// Search users
 router.get('/search', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim();
@@ -56,6 +57,7 @@ router.get('/search', async (req, res, next) => {
   }
 });
 
+// Suggestions
 router.get('/suggestions', async (req, res, next) => {
   try {
     const users = await prisma.user.findMany({
@@ -95,10 +97,11 @@ router.get('/suggestions', async (req, res, next) => {
 });
 
 const updateMeSchema = z.object({
-  avatarUrl: z.string().max(9000000).nullable().optional(),
+  avatarUrl: z.string().max(10000000).nullable().optional(),
   bio: z.string().max(200).nullable().optional(),
 });
 
+// Update own profile (avatar / bio)
 router.patch('/me', async (req, res, next) => {
   try {
     const parsed = updateMeSchema.safeParse(req.body);
@@ -120,6 +123,31 @@ router.patch('/me', async (req, res, next) => {
     const updated = await prisma.user.update({
       where: { id: req.user.id },
       data,
+    });
+
+    res.json({
+      user: {
+        id: updated.id,
+        email: updated.email,
+        username: updated.username,
+        role: updated.role,
+        avatarUrl: updated.avatarUrl || null,
+        bio: updated.bio || '',
+        createdAt: updated.createdAt,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Dedicated avatar endpoint (accepts { avatarUrl } or { image })
+router.post('/me/avatar', async (req, res, next) => {
+  try {
+    const avatarUrl = req.body?.avatarUrl || req.body?.image || null;
+    const updated = await prisma.user.update({
+      where: { id: req.user.id },
+      data: { avatarUrl: avatarUrl ? String(avatarUrl) : null },
     });
 
     res.json({

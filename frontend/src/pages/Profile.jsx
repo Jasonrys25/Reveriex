@@ -12,7 +12,7 @@ import {
   IconFolder,
 } from '../components/Icons';
 
-function fileToCompressedDataUrl(file, maxSize = 220) {
+function fileToCompressedDataUrl(file, maxSize = 240) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read image'));
@@ -26,7 +26,7 @@ function fileToCompressedDataUrl(file, maxSize = 220) {
         canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
       img.src = String(reader.result);
     };
@@ -54,6 +54,9 @@ export default function Profile() {
   const [bioText, setBioText] = useState('');
   const [saving, setSaving] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
+
+  const [avatarUrlInput, setAvatarUrlInput] = useState('');
+  const [avatarMsg, setAvatarMsg] = useState('');
 
   const [peopleModal, setPeopleModal] = useState(null);
   const [peopleList, setPeopleList] = useState([]);
@@ -86,21 +89,48 @@ export default function Profile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetUsername]);
 
-  async function onPickAvatar(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function saveAvatarUrl(url) {
+    if (!url) return;
+    setSaving(true);
+    setAvatarMsg('');
     try {
-      setSaving(true);
-      const dataUrl = await fileToCompressedDataUrl(file, 220);
-      const { data } = await api.patch('/users/me', { avatarUrl: dataUrl });
-      updateUser({ avatarUrl: data.user.avatarUrl });
-      setProfile((prev) => (prev ? { ...prev, avatarUrl: data.user.avatarUrl } : prev));
+      let res;
+      try {
+        res = await api.post('/users/me/avatar', { avatarUrl: url });
+      } catch (_) {
+        res = await api.patch('/users/me', { avatarUrl: url });
+      }
+      const updatedUrl = res?.data?.user?.avatarUrl || url;
+      updateUser({ avatarUrl: updatedUrl });
+      setProfile((prev) => (prev ? { ...prev, avatarUrl: updatedUrl } : prev));
+      setAvatarMsg('Profile picture updated!');
+      setTimeout(() => setAvatarMsg(''), 3000);
     } catch (err) {
       alert(err?.response?.data?.error || err.message || 'Could not update photo');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function onPickAvatar(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await fileToCompressedDataUrl(file, 240);
+      await saveAvatarUrl(dataUrl);
+    } catch (err) {
+      alert(err.message || 'Could not process image');
+    } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
+  }
+
+  function onAvatarUrlSubmit(e) {
+    e.preventDefault();
+    const trimmed = avatarUrlInput.trim();
+    if (!trimmed) return;
+    saveAvatarUrl(trimmed);
+    setAvatarUrlInput('');
   }
 
   async function saveBio(e) {
@@ -212,16 +242,30 @@ export default function Profile() {
           <h1>@{profile.username}</h1>
 
           {isOwn && (
-            <button
-              type="button"
-              className="row-action-btn"
-              onClick={() => fileRef.current?.click()}
-              disabled={saving}
-              style={{ marginBottom: 10 }}
-            >
-              <IconCamera size={16} />
-              <span>{saving ? 'Uploading...' : 'Upload Profile Picture'}</span>
-            </button>
+            <div className="avatar-upload-panel">
+              <button
+                type="button"
+                className="row-action-btn"
+                onClick={() => fileRef.current?.click()}
+                disabled={saving}
+              >
+                <IconCamera size={16} />
+                <span>{saving ? 'Uploading...' : 'Upload Profile Picture'}</span>
+              </button>
+
+              <form onSubmit={onAvatarUrlSubmit} className="avatar-url-form">
+                <input
+                  value={avatarUrlInput}
+                  onChange={(e) => setAvatarUrlInput(e.target.value)}
+                  placeholder="Or paste an image URL (https://...)"
+                />
+                <button type="submit" disabled={saving || !avatarUrlInput.trim()}>
+                  Set URL
+                </button>
+              </form>
+
+              {avatarMsg && <p className="success-text">{avatarMsg}</p>}
+            </div>
           )}
 
           {!editingBio ? (

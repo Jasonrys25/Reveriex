@@ -1,5 +1,15 @@
 const prisma = require('./prisma');
 
+function cleanUrl(val) {
+  if (!val) return null;
+  const s = String(val).trim();
+  if (!s) return null;
+  if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/')) {
+    return s;
+  }
+  return null;
+}
+
 async function ensureTrack(input) {
   const raw = input || {};
 
@@ -21,19 +31,12 @@ async function ensureTrack(input) {
     raw.youtubeId ||
     (source === 'youtube' ? idStr.replace(/^youtube:/, '') : null);
 
-  const artworkUrl =
-    raw.artworkUrl && String(raw.artworkUrl).trim()
-      ? String(raw.artworkUrl).trim()
-      : null;
-
-  const streamUrl =
-    raw.streamUrl && String(raw.streamUrl).trim()
-      ? String(raw.streamUrl).trim()
-      : null;
+  const artworkUrl = cleanUrl(raw.artworkUrl);
+  const streamUrl = cleanUrl(raw.streamUrl);
 
   const payload = {
     source,
-    youtubeId: youtubeId || null,
+    youtubeId: youtubeId ? String(youtubeId) : null,
     title: String(raw.title || 'Untitled').trim() || 'Untitled',
     artist: String(raw.artist || 'Unknown Artist').trim() || 'Unknown Artist',
     duration: Math.max(0, Math.floor(Number(raw.duration) || 0)),

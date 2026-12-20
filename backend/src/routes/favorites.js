@@ -26,8 +26,7 @@ router.post('/', async (req, res, next) => {
       track = await ensureTrack(req.body);
     } catch (err) {
       return res.status(400).json({
-        error: 'Invalid track payload',
-        details: err.message,
+        error: err.message || 'Invalid track payload',
       });
     }
 
@@ -48,7 +47,7 @@ router.post('/', async (req, res, next) => {
 
 router.delete('/:audiusId', async (req, res, next) => {
   try {
-    const audiusId = req.params.audiusId;
+    const audiusId = decodeURIComponent(req.params.audiusId);
     const track = await prisma.track.findUnique({
       where: { audiusId },
     });

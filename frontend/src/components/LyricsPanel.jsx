@@ -1,10 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
-import { IconMic, IconClose, IconMusic } from './Icons';
+import {
+  IconMic,
+  IconClose,
+  IconMusic,
+  IconArrowLeft,
+  IconPlay,
+  IconPause,
+  IconPrev,
+  IconNext,
+  IconShuffle,
+  IconRepeat,
+  IconMaximize,
+  IconMinimize,
+} from './Icons';
+
+function fmt(sec) {
+  if (!sec || Number.isNaN(sec)) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60)
+    .toString()
+    .padStart(2, '0');
+  return `${m}:${s}`;
+}
 
 export default function LyricsPanel() {
-  const { currentTrack, progress, lyricsOpen, setLyricsOpen, seek } = usePlayer();
+  const {
+    currentTrack,
+    progress,
+    duration,
+    isPlaying,
+    shuffle,
+    repeat,
+    lyricsOpen,
+    setLyricsOpen,
+    lyricsFullscreen,
+    setLyricsFullscreen,
+    toggleLyricsFullscreen,
+    togglePlay,
+    playNext,
+    playPrev,
+    seek,
+    toggleShuffle,
+    cycleRepeat,
+  } = usePlayer();
 
   const [cache, setCache] = useState({});
   const [loading, setLoading] = useState(false);
@@ -67,13 +107,23 @@ export default function LyricsPanel() {
   }, -1);
 
   useEffect(() => {
-    if (lyricsOpen && activeLineRef.current) {
+    if (activeLineRef.current) {
       activeLineRef.current.scrollIntoView({
         behavior: 'smooth',
         block: 'center',
       });
     }
-  }, [activeIndex, lyricsOpen]);
+  }, [activeIndex, lyricsOpen, lyricsFullscreen]);
+
+  // Close fullscreen on Escape
+  useEffect(() => {
+    if (!lyricsFullscreen) return;
+    function onKey(e) {
+      if (e.key === 'Escape') setLyricsFullscreen(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lyricsFullscreen, setLyricsFullscreen]);
 
   function retry() {
     if (!currentId) return;
@@ -84,7 +134,214 @@ export default function LyricsPanel() {
     });
   }
 
-  if (!lyricsOpen || !currentTrack) return null;
+  if (!currentTrack) return null;
+
+  const renderLyricsContent = () => {
+    if (loading && !cached) {
+      return (
+        <div className="lyrics-loading">
+          <span className="spinner" />
+          <span>Finding lyrics...</span>
+        </div>
+      );
+    }
+
+    if (cached?.error) {
+      return (
+        <div className="lyrics-empty">
+          <div className="lyrics-empty-icon">
+            <IconMusic size={34} />
+          </div>
+          <p>{cached.error}</p>
+          <button className="btn-animated" onClick={retry}>
+            Try again
+          </button>
+        </div>
+      );
+    }
+
+    if (cached && !cached.error) {
+      if (cached.instrumental) {
+        return (
+          <div className="lyrics-empty">
+            <div className="lyrics-empty-icon">
+              <IconMusic size={34} />
+            </div>
+            <p>Instrumental track — no lyrics available</p>
+          </div>
+        );
+      }
+
+      if (synced.length > 0) {
+        return synced.map((line, idx) => (
+          <p
+            key={idx}
+            ref={idx === activeIndex ? activeLineRef : null}
+            className={`lyric-line ${idx === activeIndex ? 'active' : ''} ${
+              lyricsFullscreen ? 'fullscreen-line' : ''
+            }`}
+            onClick={() => seek(line.time)}
+            title="Jump to this timestamp"
+          >
+            {line.text}
+          </p>
+        ));
+      }
+
+      if (cached.plain) {
+        return cached.plain.split('\n').map((l, idx) => (
+          <p
+            key={idx}
+            className={`lyric-line ${lyricsFullscreen ? 'fullscreen-line' : ''}`}
+          >
+            {l}
+          </p>
+        ));
+      }
+
+      return (
+        <div className="lyrics-empty">
+          <div className="lyrics-empty-icon">
+            <IconMusic size={34} />
+          </div>
+          <p>No lyrics found for this track.</p>
+          <button className="btn-animated" onClick={retry}>
+            Retry
+          </button>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
+  // FULLSCREEN APPLE MUSIC / SPOTIFY-STYLE LYRICS VIEW
+  if (lyricsFullscreen) {
+    return (
+      <div className="lyrics-fullscreen">
+        <div className="lyrics-fs-bg" />
+
+        <header className="lyrics-fs-topbar">
+          <button
+            type="button"
+            className="lyrics-fs-icon-btn"
+            onClick={() => setLyricsFullscreen(false)}
+            title="Exit full screen"
+          >
+            <IconArrowLeft size={24} />
+          </button>
+
+          <div className="lyrics-fs-title">
+            <span>Lyrics</span>
+          </div>
+
+          <div className="lyrics-fs-top-right">
+            <button
+              type="button"
+              className="lyrics-fs-icon-btn"
+              onClick={() => setLyricsFullscreen(false)}
+              title="Minimize"
+            >
+              <IconMinimize size={22} />
+            </button>
+          </div>
+        </header>
+
+        <main className="lyrics-fs-main">{renderLyricsContent()}</main>
+
+        <footer className="lyrics-fs-player">
+          <div className="lyrics-fs-track-info">
+            {currentTrack.artworkUrl && (
+              <img
+                src={currentTrack.artworkUrl}
+                alt={currentTrack.title}
+                className="lyrics-fs-art"
+              />
+            )}
+            <div className="lyrics-fs-meta">
+              <div className="lyrics-fs-track-title">{currentTrack.title}</div>
+              <div className="lyrics-fs-track-artist">{currentTrack.artist}</div>
+            </div>
+          </div>
+
+          <div className="lyrics-fs-controls">
+            <div className="lyrics-fs-buttons">
+              <button
+                type="button"
+                className={`lyrics-fs-icon-btn ${shuffle ? 'active' : ''}`}
+                onClick={toggleShuffle}
+                title="Shuffle"
+              >
+                <IconShuffle size={20} />
+              </button>
+
+              <button
+                type="button"
+                className="lyrics-fs-icon-btn"
+                onClick={playPrev}
+                title="Previous"
+              >
+                <IconPrev size={22} />
+              </button>
+
+              <button
+                type="button"
+                className="lyrics-fs-play-btn"
+                onClick={togglePlay}
+                title={isPlaying ? 'Pause' : 'Play'}
+              >
+                {isPlaying ? <IconPause size={24} /> : <IconPlay size={24} />}
+              </button>
+
+              <button
+                type="button"
+                className="lyrics-fs-icon-btn"
+                onClick={playNext}
+                title="Next"
+              >
+                <IconNext size={22} />
+              </button>
+
+              <button
+                type="button"
+                className={`lyrics-fs-icon-btn ${repeat !== 'off' ? 'active' : ''}`}
+                onClick={cycleRepeat}
+                title="Repeat"
+              >
+                <IconRepeat size={20} />
+              </button>
+            </div>
+
+            <div className="lyrics-fs-progress-row">
+              <span>{fmt(progress)}</span>
+              <input
+                type="range"
+                min={0}
+                max={duration || 0}
+                value={progress}
+                onChange={(e) => seek(Number(e.target.value))}
+              />
+              <span>{fmt(duration)}</span>
+            </div>
+          </div>
+
+          <div className="lyrics-fs-close-wrap">
+            <button
+              type="button"
+              className="lyrics-fs-icon-btn"
+              onClick={() => setLyricsFullscreen(false)}
+              title="Exit fullscreen lyrics"
+            >
+              <IconClose size={22} />
+            </button>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
+  // SIDE DRAWER MODE
+  if (!lyricsOpen) return null;
 
   return (
     <>
@@ -101,85 +358,27 @@ export default function LyricsPanel() {
             <div className="lyrics-drawer-artist">{currentTrack.artist}</div>
           </div>
 
-          <button
-            type="button"
-            className="lyrics-close-btn"
-            onClick={() => setLyricsOpen(false)}
-            title="Close lyrics"
-          >
-            <IconClose size={16} />
-          </button>
+          <div className="lyrics-drawer-actions">
+            <button
+              type="button"
+              className="lyrics-close-btn"
+              onClick={toggleLyricsFullscreen}
+              title="Full screen lyrics"
+            >
+              <IconMaximize size={15} />
+            </button>
+            <button
+              type="button"
+              className="lyrics-close-btn"
+              onClick={() => setLyricsOpen(false)}
+              title="Close lyrics"
+            >
+              <IconClose size={16} />
+            </button>
+          </div>
         </div>
 
-        <div className="lyrics-body">
-          {loading && !cached && (
-            <div className="lyrics-loading">
-              <span className="spinner" />
-              <span>Finding lyrics...</span>
-            </div>
-          )}
-
-          {cached?.error && (
-            <div className="lyrics-empty">
-              <div className="lyrics-empty-icon">
-                <IconMusic size={34} />
-              </div>
-              <p>{cached.error}</p>
-              <button className="btn-animated" onClick={retry}>
-                Try again
-              </button>
-            </div>
-          )}
-
-          {cached && !cached.error && (
-            <>
-              {cached.instrumental ? (
-                <div className="lyrics-empty">
-                  <div className="lyrics-empty-icon">
-                    <IconMusic size={34} />
-                  </div>
-                  <p>Instrumental track — no lyrics available</p>
-                </div>
-              ) : synced.length > 0 ? (
-                <>
-                  <div className="lyrics-badge">Synced with playback</div>
-                  {synced.map((line, idx) => (
-                    <p
-                      key={idx}
-                      ref={idx === activeIndex ? activeLineRef : null}
-                      className={`lyric-line ${
-                        idx === activeIndex ? 'active' : ''
-                      }`}
-                      onClick={() => seek(line.time)}
-                      title="Jump to this timestamp"
-                    >
-                      {line.text}
-                    </p>
-                  ))}
-                </>
-              ) : cached.plain ? (
-                <>
-                  <div className="lyrics-badge">Lyrics</div>
-                  {cached.plain.split('\n').map((l, idx) => (
-                    <p key={idx} className="lyric-line">
-                      {l}
-                    </p>
-                  ))}
-                </>
-              ) : (
-                <div className="lyrics-empty">
-                  <div className="lyrics-empty-icon">
-                    <IconMusic size={34} />
-                  </div>
-                  <p>No lyrics found for this track.</p>
-                  <button className="btn-animated" onClick={retry}>
-                    Retry
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+        <div className="lyrics-body">{renderLyricsContent()}</div>
       </aside>
     </>
   );

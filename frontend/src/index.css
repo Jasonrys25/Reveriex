@@ -1987,3 +1987,240 @@ input[type='range'] {
   border: 2px solid var(--bg-surface);
   z-index: 10;
 }
+
+/* ================= FULL SCREEN LYRICS (APPLE MUSIC / SPOTIFY STYLE) ================= */
+.lyrics-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  color: #ffffff;
+  overflow: hidden;
+  background: #0a0f5c;
+}
+
+.lyrics-fs-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, #1e2eff 0%, #131a9e 45%, #070b47 100%);
+  z-index: 0;
+}
+
+.lyrics-fs-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 70% 20%, rgba(90, 120, 255, 0.35), transparent 60%);
+}
+
+.lyrics-fs-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 32px;
+}
+
+.lyrics-fs-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.lyrics-fs-icon-btn {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.lyrics-fs-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  transform: scale(1.06);
+}
+
+.lyrics-fs-icon-btn.active {
+  color: #1ed760;
+}
+
+.lyrics-fs-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 8vw 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  scroll-behavior: smooth;
+}
+
+.lyrics-fs-main .lyric-line.fullscreen-line {
+  font-size: clamp(1.8rem, 4.2vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 14px 0;
+  padding: 4px 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.42);
+  border-radius: 0;
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.lyrics-fs-main .lyric-line.fullscreen-line:hover {
+  color: rgba(255, 255, 255, 0.8);
+  background: transparent;
+}
+
+.lyrics-fs-main .lyric-line.fullscreen-line.active {
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(255, 255, 255, 0.25);
+  transform: scale(1.01);
+  transform-origin: left center;
+  background: transparent;
+}
+
+.lyrics-fs-player {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 32px 22px;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.lyrics-fs-track-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+}
+
+.lyrics-fs-art {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.lyrics-fs-track-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.lyrics-fs-track-artist {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.lyrics-fs-controls {
+  flex: 1;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.lyrics-fs-buttons {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.lyrics-fs-play-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #000000;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.lyrics-fs-play-btn:hover {
+  transform: scale(1.08);
+  background: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+}
+
+.lyrics-fs-progress-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.lyrics-fs-progress-row input[type='range'] {
+  flex: 1;
+  accent-color: #ffffff;
+}
+
+.lyrics-fs-close-wrap {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 48px;
+}
+
+/* Drawer header actions */
+.lyrics-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Profile upload panel */
+.avatar-upload-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.avatar-url-form {
+  display: flex;
+  gap: 6px;
+}
+
+.avatar-url-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-inset);
+  color: var(--text-base);
+  font-size: 0.82rem;
+}
+
+.avatar-url-form button {
+  background: var(--bg-card);
+  color: var(--text-base);
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.success-text {
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin: 0;
+}

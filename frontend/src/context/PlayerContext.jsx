@@ -24,7 +24,9 @@ export function PlayerProvider({ children }) {
   const [volume, setVolumeState] = useState(1);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState('off');
+
   const [lyricsOpen, setLyricsOpen] = useState(false);
+  const [lyricsFullscreen, setLyricsFullscreen] = useState(false);
 
   const queueRef = useRef([]);
   const indexRef = useRef(0);
@@ -105,10 +107,9 @@ export function PlayerProvider({ children }) {
           },
         });
 
-        const related = data.data || [];
+        const related = Array.isArray(data?.data) ? data.data : [];
         const prev = queueRef.current;
         const seen = new Set(prev.map((t) => t.audiusId));
-
         const fresh = related.filter((t) => !seen.has(t.audiusId));
 
         if (fresh.length) {
@@ -121,7 +122,6 @@ export function PlayerProvider({ children }) {
           }
         }
       } catch (_) {
-        // ignore related fetch errors
       } finally {
         isFetchingRelated.current = false;
       }
@@ -158,7 +158,6 @@ export function PlayerProvider({ children }) {
       loadTrack(track, idx, list);
 
       if (track.source === 'youtube') {
-        // Appends similar-genre / similar-artist songs to the queue
         fetchRelatedIntoQueue(track, contextQuery, false);
       }
     },
@@ -170,7 +169,6 @@ export function PlayerProvider({ children }) {
       const q = queueRef.current;
       const nextTrack = q[nextIndex];
       if (!nextTrack) return;
-
       loadTrack(nextTrack, nextIndex, null);
     },
     [loadTrack]
@@ -305,29 +303,7 @@ export function PlayerProvider({ children }) {
   }
 
   function toggleShuffle() {
-    setShuffle((prev) => {
-      const next = !prev;
-
-      if (next) {
-        const q = queueRef.current;
-        const cur = q[indexRef.current];
-
-        if (q.length > 1 && cur) {
-          const others = q.filter((t) => t.audiusId !== cur.audiusId);
-          for (let i = others.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [others[i], others[j]] = [others[j], others[i]];
-          }
-          const newQ = [cur, ...others];
-          queueRef.current = newQ;
-          setQueue(newQ);
-          indexRef.current = 0;
-          setIndex(0);
-        }
-      }
-
-      return next;
-    });
+    setShuffle((prev) => !prev);
   }
 
   function cycleRepeat() {
@@ -336,6 +312,10 @@ export function PlayerProvider({ children }) {
 
   function toggleLyrics() {
     setLyricsOpen((v) => !v);
+  }
+
+  function toggleLyricsFullscreen() {
+    setLyricsFullscreen((v) => !v);
   }
 
   useEffect(() => {
@@ -379,7 +359,10 @@ export function PlayerProvider({ children }) {
         repeat,
         lyricsOpen,
         setLyricsOpen,
+        lyricsFullscreen,
+        setLyricsFullscreen,
         toggleLyrics,
+        toggleLyricsFullscreen,
         audioRef,
         ytPlayer,
         setYtPlayer,
