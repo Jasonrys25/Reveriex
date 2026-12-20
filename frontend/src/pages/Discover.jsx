@@ -65,16 +65,18 @@ export default function Discover() {
     return [0, 1, 2, 3, 4].map((i) => {
       const slice = tracks.slice(i * 5, i * 5 + 6);
       const lead = slice[0] || tracks[0];
+      const artists = slice
+        .map((t) => t.artist)
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(', ');
 
       return {
         id: `mix-${i + 1}`,
         number: `0${i + 1}`,
         color: MIX_COLORS[i],
         cover: artOf(lead),
-        subtitle: slice
-          .map((t) => t.artist)
-          .slice(0, 3)
-          .join(', '),
+        subtitle: artists || 'Top picks for you',
         tracks: slice.length ? slice : tracks.slice(0, 5),
       };
     });
@@ -255,8 +257,8 @@ export default function Discover() {
             <div className="section-block">
               <div className="section-head">
                 <div>
-                  <div className="section-eyebrow">Made For</div>
-                  <h2>{user ? user.username : 'you'}</h2>
+                  <div className="section-eyebrow">Made For You</div>
+                  <h2>{user ? `@${user.username}'s Daily Mixes` : 'Daily Mixes'}</h2>
                 </div>
               </div>
 
@@ -277,15 +279,16 @@ export default function Discover() {
                       {mix.cover ? (
                         <img
                           src={mix.cover}
-                          alt={mix.id}
+                          alt={`Daily Mix ${mix.number}`}
                           className="mix-cover"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
                         />
                       ) : null}
+
                       <div className="mix-cover-fallback">
-                        <IconMusic size={28} />
+                        <IconMusic size={32} />
                       </div>
 
                       <span
@@ -294,10 +297,17 @@ export default function Discover() {
                       >
                         Daily Mix {mix.number}
                       </span>
+
+                      <span className="mix-play-btn" title="Play mix">
+                        <IconPlay size={18} />
+                      </span>
                     </div>
 
-                    <div className="mix-sub">
-                      {mix.subtitle || 'Top picks for you'}
+                    <div className="mix-card-body">
+                      <div className="mix-title">Daily Mix {mix.number}</div>
+                      <div className="mix-sub">
+                        {mix.subtitle || 'Top picks for you'}
+                      </div>
                     </div>
                   </div>
                 ))}

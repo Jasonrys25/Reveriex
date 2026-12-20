@@ -20,11 +20,19 @@ import {
   IconLogOut,
   IconUser,
   IconUsers,
+  IconClose,
+  IconVideo,
 } from './Icons';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { currentTrack, queue, index } = usePlayer();
+  const {
+    currentTrack,
+    queue,
+    index,
+    videoMode,
+    setVideoMode,
+  } = usePlayer();
   const navigate = useNavigate();
 
   const [playlists, setPlaylists] = useState([]);
@@ -56,6 +64,8 @@ export default function Layout() {
 
   const upNext = queue.slice(index + 1, index + 4);
   const isYouTube = currentTrack?.source === 'youtube';
+  const isCenterVideo = isYouTube && videoMode === 'center';
+  const isSidebarVideo = isYouTube && videoMode !== 'center';
 
   return (
     <div className="spotify-shell">
@@ -199,19 +209,18 @@ export default function Layout() {
           </div>
         </section>
 
-        {/* Desktop Right Sidebar (also hosts YouTube player on mobile via fixed CSS) */}
+        {/* Desktop Right Sidebar */}
         <aside className="sidebar-right">
           <div className="np-header">
             <span>{currentTrack ? 'Now Playing' : 'Based on your taste'}</span>
           </div>
 
-          <div className={isYouTube ? 'yt-visible' : 'yt-hidden'}>
-            <YouTubePlayer />
-          </div>
+          {/* Spacer keeps right sidebar content below the fixed sidebar YouTube player */}
+          {isSidebarVideo && <div className="yt-sidebar-spacer" />}
 
           {currentTrack ? (
             <div className="np-card">
-              {currentTrack.artworkUrl && !isYouTube && (
+              {currentTrack.artworkUrl && (!isYouTube || isCenterVideo) && (
                 <img
                   className="np-art"
                   src={currentTrack.artworkUrl}
@@ -221,6 +230,28 @@ export default function Layout() {
 
               <div className="np-title">{currentTrack.title}</div>
               <div className="np-artist">{currentTrack.artist}</div>
+
+              {isYouTube && (
+                <button
+                  type="button"
+                  className={`row-action-btn center-video-btn ${
+                    isCenterVideo ? 'active' : ''
+                  }`}
+                  onClick={() =>
+                    setVideoMode(isCenterVideo ? 'sidebar' : 'center')
+                  }
+                  title={
+                    isCenterVideo
+                      ? 'Move video back to sidebar'
+                      : 'Watch video in center'
+                  }
+                >
+                  <IconVideo size={16} />
+                  <span>
+                    {isCenterVideo ? 'Sidebar Video' : 'Center Video'}
+                  </span>
+                </button>
+              )}
 
               {upNext.length > 0 && (
                 <div className="queue-preview">
@@ -246,6 +277,63 @@ export default function Layout() {
             </div>
           )}
         </aside>
+      </div>
+
+      {/* Persistent YouTube Player Host (never unmounts so audio/video never stops) */}
+      <div
+        className={`yt-host ${
+          !isYouTube
+            ? 'yt-host-hidden'
+            : isCenterVideo
+            ? 'yt-host-center'
+            : 'yt-host-sidebar'
+        }`}
+        onClick={(e) => {
+          if (isCenterVideo && e.target === e.currentTarget) {
+            setVideoMode('sidebar');
+          }
+        }}
+      >
+        <div
+          className="yt-host-inner"
+          onClick={(e) => {
+            if (isCenterVideo) e.stopPropagation();
+          }}
+        >
+          {isCenterVideo && (
+            <div className="yt-center-topbar">
+              <div className="yt-center-info">
+                <div className="yt-center-eyebrow">Video Mode</div>
+                <div className="yt-center-title">{currentTrack.title}</div>
+                <div className="yt-center-artist">{currentTrack.artist}</div>
+              </div>
+
+              <div className="yt-center-actions">
+                <button
+                  type="button"
+                  className="yt-center-side-btn"
+                  onClick={() => setVideoMode('sidebar')}
+                  title="Move video back to sidebar"
+                >
+                  <IconVideo size={15} />
+                  <span>Sidebar</span>
+                </button>
+                <button
+                  type="button"
+                  className="yt-center-close-btn"
+                  onClick={() => setVideoMode('sidebar')}
+                  title="Close center video"
+                >
+                  <IconClose size={20} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="yt-host-video">
+            <YouTubePlayer />
+          </div>
+        </div>
       </div>
 
       {/* Mobile Bottom Navigation */}

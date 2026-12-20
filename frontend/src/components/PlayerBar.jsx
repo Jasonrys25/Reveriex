@@ -13,6 +13,7 @@ import {
   IconMic,
   IconVolume,
   IconHeart,
+  IconVideo,
 } from './Icons';
 
 function fmt(sec) {
@@ -37,6 +38,8 @@ export default function PlayerBar() {
     lyricsFullscreen,
     setLyricsFullscreen,
     setLyricsOpen,
+    videoMode,
+    setVideoMode,
     audioRef,
     togglePlay,
     playNext,
@@ -55,6 +58,7 @@ export default function PlayerBar() {
 
   const isYouTube = currentTrack?.source === 'youtube';
   const liked = currentTrack ? isFavorite(currentTrack.audiusId) : false;
+  const isCenterVideo = isYouTube && videoMode === 'center';
 
   useEffect(() => {
     const el = audioRef.current;
@@ -87,6 +91,12 @@ export default function PlayerBar() {
     if (!currentTrack) return;
     setLyricsFullscreen(!lyricsFullscreen);
     if (lyricsOpen) setLyricsOpen(false);
+    if (isCenterVideo) setVideoMode('sidebar');
+  }
+
+  function handleVideoClick() {
+    if (!isYouTube) return;
+    setVideoMode(isCenterVideo ? 'sidebar' : 'center');
   }
 
   return (
@@ -214,6 +224,21 @@ export default function PlayerBar() {
       </div>
 
       <div className="player-right">
+        {isYouTube && (
+          <button
+            type="button"
+            className={`lyrics-pill-btn video-pill-btn ${
+              isCenterVideo ? 'active' : ''
+            }`}
+            onClick={handleVideoClick}
+            title={isCenterVideo ? 'Move video to sidebar' : 'Show video in center'}
+            aria-label="Toggle Center Video"
+          >
+            <IconVideo size={16} />
+            <span>Video</span>
+          </button>
+        )}
+
         <button
           type="button"
           className={`lyrics-pill-btn ${lyricsFullscreen || lyricsOpen ? 'active' : ''}`}

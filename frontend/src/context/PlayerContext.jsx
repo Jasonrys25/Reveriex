@@ -28,6 +28,9 @@ export function PlayerProvider({ children }) {
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const [lyricsFullscreen, setLyricsFullscreen] = useState(false);
 
+  // 'sidebar' = normal right-side player (or floating mobile mini), 'center' = centered stage
+  const [videoMode, setVideoMode] = useState('sidebar');
+
   const queueRef = useRef([]);
   const indexRef = useRef(0);
   const currentQueryRef = useRef('');
@@ -338,6 +341,10 @@ export function PlayerProvider({ children }) {
     setLyricsFullscreen((v) => !v);
   }
 
+  function toggleVideoMode() {
+    setVideoMode((m) => (m === 'center' ? 'sidebar' : 'center'));
+  }
+
   // Poll YouTube playback position frequently so lyrics stay tightly synced
   useEffect(() => {
     if (!ytPlayer || currentTrack?.source !== 'youtube') return;
@@ -390,6 +397,9 @@ export function PlayerProvider({ children }) {
         setLyricsOpen,
         lyricsFullscreen,
         setLyricsFullscreen,
+        videoMode,
+        setVideoMode,
+        toggleVideoMode,
         toggleLyrics,
         toggleLyricsFullscreen,
         audioRef,

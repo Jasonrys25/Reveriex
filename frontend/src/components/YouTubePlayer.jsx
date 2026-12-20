@@ -64,9 +64,8 @@ export default function YouTubePlayer() {
           onReady: (e) => {
             if (!cancelled) {
               setYtPlayer(e.target);
-              const vol = 100;
               try {
-                e.target.setVolume(vol);
+                e.target.setVolume(100);
               } catch (_) {}
             }
           },
