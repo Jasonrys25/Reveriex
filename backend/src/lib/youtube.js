@@ -86,6 +86,7 @@ async function searchYouTube(query, limit = 10) {
     return data.items || [];
   }
 
+  // First try Music category; if empty, retry without category filter
   let items = await runSearch(true);
   if (!items.length) {
     items = await runSearch(false);
@@ -93,7 +94,7 @@ async function searchYouTube(query, limit = 10) {
 
   const ids = items.map((i) => i.id?.videoId).filter(Boolean);
   if (!ids.length) {
-    setCached(cacheKey, [], 5 * 60 * 1000);
+    setCached(cacheKey, [], 2 * 60 * 1000);
     return [];
   }
 
@@ -199,17 +200,31 @@ async function getRelatedTracks({ videoId, query = '', artist = '', limit = 15 }
 
   const searchQuery = seedParts.join(' ') || 'popular music hits';
 
-  const searchRes = await axios.get(`${YT_API}/search`, {
-    params: {
-      part: 'snippet',
-      type: 'video',
-      videoCategoryId: '10',
-      q: searchQuery,
-      maxResults: Math.min(limit + 3, 25),
-      key,
-    },
-    timeout: 10000,
-  });
+  let searchRes;
+  try {
+    searchRes = await axios.get(`${YT_API}/search`, {
+      params: {
+        part: 'snippet',
+        type: 'video',
+        videoCategoryId: '10',
+        q: searchQuery,
+        maxResults: Math.min(limit + 3, 25),
+        key,
+      },
+      timeout: 10000,
+    });
+  } catch (_) {
+    searchRes = await axios.get(`${YT_API}/search`, {
+      params: {
+        part: 'snippet',
+        type: 'video',
+        q: searchQuery,
+        maxResults: Math.min(limit + 3, 25),
+        key,
+      },
+      timeout: 10000,
+    });
+  }
 
   const items = (searchRes.data.items || []).filter(
     (i) => i.id?.videoId && i.id.videoId !== videoId

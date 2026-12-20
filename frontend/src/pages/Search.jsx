@@ -34,10 +34,12 @@ export default function Search() {
   const { playTrack } = usePlayer();
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     const query = q.trim();
+    setError('');
 
     if (!query) {
       setLoading(true);
@@ -47,8 +49,11 @@ export default function Search() {
         .then(({ data }) => {
           if (!cancelled) setTracks(Array.isArray(data?.data) ? data.data : []);
         })
-        .catch(() => {
-          if (!cancelled) setTracks([]);
+        .catch((err) => {
+          if (!cancelled) {
+            setTracks([]);
+            setError(err?.response?.data?.error || 'Could not load trending music');
+          }
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -67,8 +72,14 @@ export default function Search() {
       .then(({ data }) => {
         if (!cancelled) setTracks(Array.isArray(data?.data) ? data.data : []);
       })
-      .catch(() => {
-        if (!cancelled) setTracks([]);
+      .catch((err) => {
+        if (!cancelled) {
+          setTracks([]);
+          setError(
+            err?.response?.data?.error ||
+              'Search failed. YouTube API quota may be exceeded — try again later.'
+          );
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -122,7 +133,9 @@ export default function Search() {
         </div>
       )}
 
-      {!loading && tracks.length > 0 && (
+      {!loading && error && <p className="error">{error}</p>}
+
+      {!loading && !error && tracks.length > 0 && (
         <>
           <div className="media-card-grid">
             {tracks.slice(0, 6).map((t, idx) => {
@@ -166,7 +179,7 @@ export default function Search() {
         </>
       )}
 
-      {!loading && tracks.length === 0 && (
+      {!loading && !error && tracks.length === 0 && (
         <p className="muted">
           No music or videos found. Try another artist or genre.
         </p>

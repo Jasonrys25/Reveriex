@@ -12,23 +12,23 @@ import {
   IconFolder,
 } from '../components/Icons';
 
-function fileToCompressedDataUrl(file, maxSize = 300) {
+function fileToCompressedDataUrl(file, maxSize = 220) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read image'));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image'));
+      img.onerror = () => reject(new Error('Invalid image file'));
       img.onload = () => {
         const canvas = document.createElement('canvas');
         const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
       };
-      img.src = reader.result;
+      img.src = String(reader.result);
     };
     reader.readAsDataURL(file);
   });
@@ -55,7 +55,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
 
-  const [peopleModal, setPeopleModal] = useState(null); // 'followers' | 'following'
+  const [peopleModal, setPeopleModal] = useState(null);
   const [peopleList, setPeopleList] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
 
@@ -66,9 +66,7 @@ export default function Profile() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.get(
-        `/users/${encodeURIComponent(targetUsername)}`
-      );
+      const { data } = await api.get(`/users/${encodeURIComponent(targetUsername)}`);
       const d = data.data;
       setProfile(d.user);
       setBioText(d.user.bio || '');
@@ -92,8 +90,8 @@ export default function Profile() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await fileToCompressedDataUrl(file, 320);
       setSaving(true);
+      const dataUrl = await fileToCompressedDataUrl(file, 220);
       const { data } = await api.patch('/users/me', { avatarUrl: dataUrl });
       updateUser({ avatarUrl: data.user.avatarUrl });
       setProfile((prev) => (prev ? { ...prev, avatarUrl: data.user.avatarUrl } : prev));
@@ -101,7 +99,7 @@ export default function Profile() {
       alert(err?.response?.data?.error || err.message || 'Could not update photo');
     } finally {
       setSaving(false);
-      e.target.value = '';
+      if (fileRef.current) fileRef.current.value = '';
     }
   }
 
@@ -193,6 +191,7 @@ export default function Profile() {
                 type="button"
                 className="avatar-upload-btn"
                 onClick={() => fileRef.current?.click()}
+                disabled={saving}
                 title="Change profile photo"
               >
                 <IconCamera size={16} />
@@ -211,6 +210,19 @@ export default function Profile() {
         <div className="profile-main-info">
           <div className="profile-eyebrow">{isOwn ? 'Your profile' : 'Profile'}</div>
           <h1>@{profile.username}</h1>
+
+          {isOwn && (
+            <button
+              type="button"
+              className="row-action-btn"
+              onClick={() => fileRef.current?.click()}
+              disabled={saving}
+              style={{ marginBottom: 10 }}
+            >
+              <IconCamera size={16} />
+              <span>{saving ? 'Uploading...' : 'Upload Profile Picture'}</span>
+            </button>
+          )}
 
           {!editingBio ? (
             <p className="profile-bio">
