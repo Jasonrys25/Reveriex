@@ -2184,3 +2184,10 @@ button.danger:hover {
   align-items: center;
   gap: 6px;
 }
+
+.search-form {
+  display: flex;
+}
+.search-page .search-form {
+  display: none !important;
+}

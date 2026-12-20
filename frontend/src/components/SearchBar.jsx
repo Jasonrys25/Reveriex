@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
-import { IconSearch, IconPlay, IconMusic } from './Icons';
+import { IconSearch, IconPlay, IconMusic, IconClose } from './Icons';
 
 function fmt(sec) {
   const m = Math.floor((sec || 0) / 60);
@@ -22,7 +22,7 @@ function artOf(t) {
 export default function SearchBar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const { playTrack } = usePlayer();
 
   const isSearchPage = location.pathname === '/search';
@@ -34,16 +34,17 @@ export default function SearchBar() {
   const [loading, setLoading] = useState(false);
 
   const wrapRef = useRef(null);
-  const skipSyncRef = useRef(false);
+  const lastSentUrlQuery = useRef(urlQuery);
 
+  // Sync input when URL changes externally (chips, navigation, back button)
   useEffect(() => {
-    if (skipSyncRef.current) {
-      skipSyncRef.current = false;
-      return;
+    if (urlQuery !== lastSentUrlQuery.current) {
+      setTerm(urlQuery);
+      lastSentUrlQuery.current = urlQuery;
     }
-    setTerm(urlQuery);
   }, [urlQuery]);
 
+  // Close popup when clicking outside
   useEffect(() => {
     function onDown(e) {
       if (!wrapRef.current?.contains(e.target)) setOpen(false);
@@ -52,7 +53,7 @@ export default function SearchBar() {
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
-  // Live popup search + live sync on /search page (no Enter required)
+  // Live popup search + live URL update on /search without pressing Enter
   useEffect(() => {
     const q = term.trim();
 
@@ -62,7 +63,7 @@ export default function SearchBar() {
       setOpen(false);
 
       if (isSearchPage && urlQuery) {
-        skipSyncRef.current = true;
+        lastSentUrlQuery.current = '';
         navigate('/search', { replace: true });
       }
       return;
@@ -84,10 +85,9 @@ export default function SearchBar() {
       }
     }, 250);
 
-    // Update the /search page live as user types
     if (isSearchPage && q !== urlQuery) {
-      skipSyncRef.current = true;
-      setSearchParams({ q }, { replace: true });
+      lastSentUrlQuery.current = q;
+      navigate(`/search?q=${encodeURIComponent(q)}`, { replace: true });
     }
 
     return () => clearTimeout(timer);
@@ -102,6 +102,7 @@ export default function SearchBar() {
       setOpen(false);
       return;
     }
+    lastSentUrlQuery.current = q;
     navigate(`/search?q=${encodeURIComponent(q)}`);
     setOpen(false);
   }
@@ -114,6 +115,7 @@ export default function SearchBar() {
   function seeAll() {
     const q = term.trim();
     if (!q) return;
+    lastSentUrlQuery.current = q;
     navigate(`/search?q=${encodeURIComponent(q)}`);
     setOpen(false);
   }
@@ -152,7 +154,7 @@ export default function SearchBar() {
           {loading && (
             <div className="search-popup-state">
               <span className="spinner" />
-              <span>Searching YouTube Music...</span>
+              <span>Searching...</span>
             </div>
           )}
 
