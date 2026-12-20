@@ -60,6 +60,7 @@ export default function Layout() {
   return (
     <div className="spotify-shell">
       <div className="shell-main">
+        {/* Desktop Left Sidebar */}
         <aside className="sidebar-left">
           <div className="sidebar-box brand-box">
             <div className="brand-badge">
@@ -146,6 +147,7 @@ export default function Layout() {
           </div>
         </aside>
 
+        {/* Main Content */}
         <section className="main-panel">
           <header className="main-header">
             <Link to="/" className="home-pill" title="Home">
@@ -169,12 +171,16 @@ export default function Layout() {
                         {user.username.slice(0, 2).toUpperCase()}
                       </span>
                     )}
-                    <span>@{user.username}</span>
-                    {user.role === 'ADMIN' && <IconShield size={14} />}
+                    <span className="chip-username">@{user.username}</span>
+                    {user.role === 'ADMIN' && (
+                      <span className="chip-admin-icon">
+                        <IconShield size={14} />
+                      </span>
+                    )}
                   </Link>
                   <button className="pill-btn icon-pill" onClick={handleLogout}>
                     <IconLogOut size={16} />
-                    <span>Log out</span>
+                    <span className="logout-text">Log out</span>
                   </button>
                 </>
               ) : (
@@ -193,6 +199,7 @@ export default function Layout() {
           </div>
         </section>
 
+        {/* Desktop Right Sidebar (also hosts YouTube player on mobile via fixed CSS) */}
         <aside className="sidebar-right">
           <div className="np-header">
             <span>{currentTrack ? 'Now Playing' : 'Based on your taste'}</span>
@@ -240,6 +247,39 @@ export default function Layout() {
           )}
         </aside>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="mobile-bottom-nav">
+        <NavLink to="/" end className="mobile-nav-item">
+          <IconHome size={22} />
+          <span>Home</span>
+        </NavLink>
+        <NavLink to="/search" className="mobile-nav-item">
+          <IconSearch size={22} />
+          <span>Search</span>
+        </NavLink>
+        <NavLink
+          to={user ? '/playlists' : '/auth'}
+          className="mobile-nav-item"
+        >
+          <IconFolder size={22} />
+          <span>Library</span>
+        </NavLink>
+        <NavLink
+          to={user ? '/favorites' : '/auth'}
+          className="mobile-nav-item"
+        >
+          <IconHeart size={22} />
+          <span>Liked</span>
+        </NavLink>
+        <NavLink
+          to={user ? '/profile' : '/auth'}
+          className="mobile-nav-item"
+        >
+          <IconUser size={22} />
+          <span>Profile</span>
+        </NavLink>
+      </nav>
 
       <LyricsPanel />
       <PlayerBar />
