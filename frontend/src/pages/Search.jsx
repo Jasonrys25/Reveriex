@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import { usePlayer } from '../context/PlayerContext';
-import { IconPlay, IconMusic, IconFlame, IconSearch } from '../components/Icons';
+import { IconPlay, IconMusic, IconFlame } from '../components/Icons';
 
 const QUICK_CHIPS = [
   'Hip Hop',
@@ -45,7 +45,7 @@ export default function Search() {
       api
         .get('/tracks/youtube/trending?region=PH&limit=25')
         .then(({ data }) => {
-          if (!cancelled) setTracks(data.data || []);
+          if (!cancelled) setTracks(Array.isArray(data?.data) ? data.data : []);
         })
         .catch(() => {
           if (!cancelled) setTracks([]);
@@ -65,7 +65,7 @@ export default function Search() {
     api
       .get(`/tracks/youtube/search?q=${encodeURIComponent(query)}&limit=30`)
       .then(({ data }) => {
-        if (!cancelled) setTracks(data.data || []);
+        if (!cancelled) setTracks(Array.isArray(data?.data) ? data.data : []);
       })
       .catch(() => {
         if (!cancelled) setTracks([]);
@@ -125,11 +125,11 @@ export default function Search() {
       {!loading && tracks.length > 0 && (
         <>
           <div className="media-card-grid">
-            {tracks.slice(0, 6).map((t) => {
+            {tracks.slice(0, 6).map((t, idx) => {
               const cover = artOf(t);
               return (
                 <div
-                  key={`card-${t.audiusId}`}
+                  key={`card-${t.audiusId || t.youtubeId || idx}`}
                   className="media-card"
                   onClick={() => playTrack(t, tracks, contextQuery)}
                 >
@@ -142,7 +142,7 @@ export default function Search() {
                       </div>
                     )}
                     <span className="media-card-play">
-                      <IconPlay size={22} />
+                      <IconPlay size={20} />
                     </span>
                   </div>
                   <div className="media-card-title">{t.title}</div>
@@ -155,7 +155,7 @@ export default function Search() {
           <div className="track-list">
             {tracks.map((t, idx) => (
               <TrackRow
-                key={t.audiusId}
+                key={t.audiusId || t.youtubeId || idx}
                 index={idx + 1}
                 track={t}
                 queue={tracks}

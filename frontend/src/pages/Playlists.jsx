@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
-import {
-  IconFolder,
-  IconPlus,
-  IconTrash,
-  IconMusic,
-} from '../components/Icons';
+import { IconFolder, IconPlus, IconTrash, IconMusic } from '../components/Icons';
 
 export default function Playlists() {
   const [playlists, setPlaylists] = useState([]);

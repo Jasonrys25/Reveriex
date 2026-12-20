@@ -12,7 +12,7 @@ import {
   IconMic,
 } from '../components/Icons';
 
-const MIX_COLORS = ['#00e5ff', '#e5ff00', '#ff4d4d', '#ff66cc', '#a3ff66'];
+const MIX_COLORS = ['#1ed760', '#539df5', '#ffa42b', '#f3727f', '#a3ff66'];
 
 const GENRE_CHIPS = [
   'OPM Hits',

@@ -36,7 +36,7 @@ export default function Layout() {
     }
     api
       .get('/playlists')
-      .then(({ data }) => setPlaylists(data.data))
+      .then(({ data }) => setPlaylists(data.data || []))
       .catch(() => {});
   }, [user]);
 
@@ -54,35 +54,35 @@ export default function Layout() {
         <aside className="sidebar-left">
           <div className="sidebar-box nav-box">
             <Link to="/" className="side-nav-item">
-              <IconHome size={20} />
+              <IconHome size={22} />
               <span>Home</span>
             </Link>
             <NavLink to="/search" className="side-nav-item">
-              <IconSearch size={20} />
+              <IconSearch size={22} />
               <span>Search</span>
             </NavLink>
           </div>
 
           <div className="sidebar-box library-box">
             <div className="library-header">
-              <IconLibrary size={18} />
+              <IconLibrary size={20} />
               <span>Your Library</span>
             </div>
 
             <div className="library-links">
               <NavLink to="/" end className="lib-item">
-                <IconFlame size={17} />
+                <IconFlame size={18} />
                 <span>Trending PH</span>
               </NavLink>
 
               {user && (
                 <>
                   <NavLink to="/favorites" className="lib-item">
-                    <IconHeart size={17} />
+                    <IconHeart size={18} />
                     <span>Liked Songs</span>
                   </NavLink>
                   <NavLink to="/playlists" className="lib-item">
-                    <IconFolder size={17} />
+                    <IconFolder size={18} />
                     <span>All Playlists</span>
                   </NavLink>
                 </>
@@ -90,7 +90,7 @@ export default function Layout() {
 
               {user?.role === 'ADMIN' && (
                 <NavLink to="/admin" className="lib-item">
-                  <IconShield size={17} />
+                  <IconShield size={18} />
                   <span>Admin Panel</span>
                 </NavLink>
               )}
@@ -104,7 +104,7 @@ export default function Layout() {
                     to={`/playlists/${p.id}`}
                     className="lib-playlist-link"
                   >
-                    <IconMusic size={15} />
+                    <IconMusic size={16} />
                     <span>{p.name}</span>
                   </Link>
                 ))}
@@ -114,7 +114,9 @@ export default function Layout() {
             {!user && (
               <div className="sidebar-cta">
                 <p className="cta-title">Log in to create playlists</p>
-                <button onClick={() => navigate('/auth')}>Log in</button>
+                <button className="cta-pill-btn" onClick={() => navigate('/auth')}>
+                  Log in
+                </button>
               </div>
             )}
           </div>
@@ -123,7 +125,7 @@ export default function Layout() {
         <section className="main-panel">
           <header className="main-header">
             <Link to="/" className="home-pill" title="Home">
-              <IconHome size={20} />
+              <IconHome size={22} />
             </Link>
 
             <SearchBar />
@@ -132,7 +134,7 @@ export default function Layout() {
               {user ? (
                 <>
                   <span className="user-chip">
-                    <IconUser size={15} />
+                    <IconUser size={16} />
                     <span>@{user.username}</span>
                     {user.role === 'ADMIN' && <IconShield size={14} />}
                   </span>

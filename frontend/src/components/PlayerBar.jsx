@@ -73,7 +73,7 @@ export default function PlayerBar() {
     if (!user || !currentTrack) return;
     try {
       if (liked) {
-        await api.delete(`/favorites/${currentTrack.audiusId}`);
+        await api.delete(`/favorites/${encodeURIComponent(currentTrack.audiusId)}`);
         setLiked(false);
       } else {
         await api.post('/favorites', currentTrack);
