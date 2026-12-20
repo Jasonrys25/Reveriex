@@ -8,6 +8,7 @@ const playlistsRouter = require('./routes/playlists');
 const favoritesRouter = require('./routes/favorites');
 const historyRouter = require('./routes/history');
 const adminRouter = require('./routes/admin');
+const lyricsRouter = require('./routes/lyrics');
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use('/api/playlists', playlistsRouter);
 app.use('/api/favorites', favoritesRouter);
 app.use('/api/history', historyRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/lyrics', lyricsRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

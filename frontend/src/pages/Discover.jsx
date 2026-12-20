@@ -9,23 +9,29 @@ const MIX_COLORS = ['#00e5ff', '#e5ff00', '#ff4d4d', '#ff66cc', '#a3ff66'];
 export default function Discover() {
   const { user } = useAuth();
   const { playTrack } = usePlayer();
+
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [region, setRegion] = useState('US');
   const [filter, setFilter] = useState('All');
 
   useEffect(() => {
+    setLoading(true);
+
     api
-      .get('/tracks/trending?limit=30')
+      .get(`/tracks/youtube/trending?region=${region}&limit=30`)
       .then(({ data }) => setTracks(data.data || []))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [region]);
 
   const mixes = useMemo(() => {
     if (!tracks.length) return [];
+
     return [0, 1, 2, 3, 4].map((i) => {
       const slice = tracks.slice(i * 4, i * 4 + 6);
       const lead = slice[0] || tracks[0];
+
       return {
         id: `mix-${i + 1}`,
         number: `0${i + 1}`,
@@ -42,15 +48,17 @@ export default function Discover() {
 
   const quickCards = [
     { label: '🔥 Trending Now', tracks },
-    { label: '❤️ Liked Songs', link: '/favorites' },
-    { label: '📁 Your Playlists', link: '/playlists' },
-    { label: '🎧 Daily Mix 01', tracks: tracks.slice(0, 8) },
+    { label: '🎧 Daily Mix 01', tracks: tracks.slice(0, 10) },
+    { label: '🎤 Top Hits', tracks: tracks.slice(10, 20) },
+    { label: '🎵 Discover', tracks: tracks.slice(20, 30) },
   ];
 
   const filteredTracks =
     filter === 'All'
       ? tracks
-      : tracks.filter((t) => t.title.toLowerCase().includes(filter.toLowerCase()));
+      : tracks.filter((t) =>
+          t.title.toLowerCase().includes(filter.toLowerCase())
+        );
 
   return (
     <div className="discover-page">
@@ -64,6 +72,20 @@ export default function Discover() {
             {p}
           </button>
         ))}
+
+        <select
+          className="region-select"
+          value={region}
+          onChange={(e) => setRegion(e.target.value)}
+        >
+          <option value="US">🌍 US</option>
+          <option value="PH">🇵🇭 Philippines</option>
+          <option value="GB">🇬🇧 UK</option>
+          <option value="JP">🇯🇵 Japan</option>
+          <option value="KR">🇰🇷 Korea</option>
+          <option value="CA">🇨🇦 Canada</option>
+          <option value="AU">🇦🇺 Australia</option>
+        </select>
       </div>
 
       <div className="quick-grid">
@@ -71,7 +93,9 @@ export default function Discover() {
           <button
             key={i}
             className="quick-card"
-            onClick={() => card.tracks && tracks.length && playTrack(card.tracks[0], card.tracks)}
+            onClick={() =>
+              card.tracks?.length && playTrack(card.tracks[0], card.tracks)
+            }
           >
             <div className="quick-art">
               {card.tracks?.[0]?.artworkUrl ? (
@@ -88,14 +112,36 @@ export default function Discover() {
       <div className="section-block">
         <div className="section-head">
           <div>
-            <div className="section-eyebrow">Made For</div>
-            <h2>{user ? user.username : 'you'}</h2>
+            <div className="section-eyebrow">Live chart</div>
+            <h2>🔥 Trending on YouTube Music</h2>
           </div>
         </div>
 
         {loading ? (
-          <p className="muted">Loading mixes...</p>
+          <p className="muted">Loading trending music...</p>
         ) : (
+          <div className="track-list">
+            {filteredTracks.map((t, idx) => (
+              <TrackRow
+                key={t.audiusId}
+                index={idx + 1}
+                track={t}
+                queue={filteredTracks}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {mixes.length > 0 && (
+        <div className="section-block">
+          <div className="section-head">
+            <div>
+              <div className="section-eyebrow">Made For</div>
+              <h2>{user ? user.username : 'you'}</h2>
+            </div>
+          </div>
+
           <div className="mix-row">
             {mixes.map((mix) => (
               <div
@@ -109,27 +155,21 @@ export default function Discover() {
                   ) : (
                     <div className="mix-cover placeholder">🎵</div>
                   )}
-                  <span className="mix-badge" style={{ background: mix.color, color: '#000' }}>
+                  <span
+                    className="mix-badge"
+                    style={{ background: mix.color, color: '#000' }}
+                  >
                     Daily Mix {mix.number}
                   </span>
                 </div>
-                <div className="mix-sub">{mix.subtitle || 'Top picks for you'}</div>
+                <div className="mix-sub">
+                  {mix.subtitle || 'Top picks for you'}
+                </div>
               </div>
             ))}
           </div>
-        )}
-      </div>
-
-      <div className="section-block">
-        <div className="section-head">
-          <h2>Trending on Audius</h2>
         </div>
-        <div className="track-list">
-          {filteredTracks.map((t, idx) => (
-            <TrackRow key={t.audiusId} index={idx + 1} track={t} queue={filteredTracks} />
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

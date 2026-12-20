@@ -4,12 +4,14 @@ import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import PlayerBar from './PlayerBar';
 import YouTubePlayer from './YouTubePlayer';
+import LyricsPanel from './LyricsPanel';
 import api from '../api/client';
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const { currentTrack, queue, index } = usePlayer();
   const navigate = useNavigate();
+
   const [playlists, setPlaylists] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -18,6 +20,7 @@ export default function Layout() {
       setPlaylists([]);
       return;
     }
+
     api
       .get('/playlists')
       .then(({ data }) => setPlaylists(data.data))
@@ -31,6 +34,7 @@ export default function Layout() {
 
   function handleSearch(e) {
     e.preventDefault();
+
     if (searchTerm.trim()) {
       navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
     } else {
@@ -60,13 +64,21 @@ export default function Layout() {
             </div>
 
             <div className="library-links">
-              <NavLink to="/" className="lib-item">🔥 Trending</NavLink>
+              <NavLink to="/" className="lib-item">
+                🔥 Trending
+              </NavLink>
+
               {user && (
                 <>
-                  <NavLink to="/favorites" className="lib-item">❤️ Liked Songs</NavLink>
-                  <NavLink to="/playlists" className="lib-item">📁 All Playlists</NavLink>
+                  <NavLink to="/favorites" className="lib-item">
+                    ❤️ Liked Songs
+                  </NavLink>
+                  <NavLink to="/playlists" className="lib-item">
+                    📁 All Playlists
+                  </NavLink>
                 </>
               )}
+
               {user?.role === 'ADMIN' && (
                 <NavLink to="/admin" className="lib-item">
                   🛡️ Admin Panel
@@ -77,7 +89,11 @@ export default function Layout() {
             {user && playlists.length > 0 && (
               <div className="library-playlists">
                 {playlists.map((p) => (
-                  <Link key={p.id} to={`/playlists/${p.id}`} className="lib-playlist-link">
+                  <Link
+                    key={p.id}
+                    to={`/playlists/${p.id}`}
+                    className="lib-playlist-link"
+                  >
                     🎵 {p.name}
                   </Link>
                 ))}
@@ -95,7 +111,10 @@ export default function Layout() {
 
         <section className="main-panel">
           <header className="main-header">
-            <Link to="/" className="home-pill" title="Home">🏠</Link>
+            <Link to="/" className="home-pill" title="Home">
+              🏠
+            </Link>
+
             <form className="search-pill" onSubmit={handleSearch}>
               <span className="search-icon">🔍</span>
               <input
@@ -111,10 +130,15 @@ export default function Layout() {
                   <span className="user-chip">
                     @{user.username} {user.role === 'ADMIN' && '🛡️'}
                   </span>
-                  <button className="pill-btn" onClick={handleLogout}>Log out</button>
+                  <button className="pill-btn" onClick={handleLogout}>
+                    Log out
+                  </button>
                 </>
               ) : (
-                <button className="pill-btn primary" onClick={() => navigate('/auth')}>
+                <button
+                  className="pill-btn primary"
+                  onClick={() => navigate('/auth')}
+                >
                   Log in / Register
                 </button>
               )}
@@ -131,7 +155,6 @@ export default function Layout() {
             <span>{currentTrack ? 'Now Playing' : 'Based on your taste'}</span>
           </div>
 
-          {/* Always mounted so YouTube iframe initializes once and never crashes */}
           <div className={isYouTube ? 'yt-visible' : 'yt-hidden'}>
             <YouTubePlayer />
           </div>
@@ -139,22 +162,17 @@ export default function Layout() {
           {currentTrack ? (
             <div className="np-card">
               {currentTrack.artworkUrl && !isYouTube && (
-                <img className="np-art" src={currentTrack.artworkUrl} alt={currentTrack.title} />
+                <img
+                  className="np-art"
+                  src={currentTrack.artworkUrl}
+                  alt={currentTrack.title}
+                />
               )}
+
               <div className="np-title">{currentTrack.title}</div>
               <div className="np-artist">{currentTrack.artist}</div>
 
-              <div className="lyrics-box">
-                <div className="lyrics-label">Now Playing Preview</div>
-                <p className="lyrics-quote">
-                  “{currentTrack.title}” by {currentTrack.artist}
-                </p>
-                <p className="lyrics-sub">
-                  {isYouTube ? 'Streaming via YouTube' : 'Streaming live from Audius'} •{' '}
-                  {Math.floor((currentTrack.duration || 0) / 60)}:
-                  {String((currentTrack.duration || 0) % 60).padStart(2, '0')}
-                </p>
-              </div>
+              <LyricsPanel />
 
               {upNext.length > 0 && (
                 <div className="queue-preview">
@@ -172,7 +190,9 @@ export default function Layout() {
             <div className="np-empty">
               <div className="np-placeholder-art">🎧</div>
               <h3>Start listening</h3>
-              <p className="muted">Play any track to see details and up-next queue here.</p>
+              <p className="muted">
+                Play any track to see details and up-next queue here.
+              </p>
             </div>
           )}
         </aside>
