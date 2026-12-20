@@ -52,6 +52,13 @@ export default function Layout() {
     <div className="spotify-shell">
       <div className="shell-main">
         <aside className="sidebar-left">
+          <div className="sidebar-box brand-box">
+            <div className="brand-badge">
+              <img src="/logo.png" alt="Reverie" className="brand-logo" />
+            </div>
+            <span className="brand-name">Reverie</span>
+          </div>
+
           <div className="sidebar-box nav-box">
             <Link to="/" className="side-nav-item">
               <IconHome size={22} />
@@ -196,7 +203,7 @@ export default function Layout() {
                 <div className="queue-preview">
                   <div className="queue-label">Next in queue</div>
                   {upNext.map((t) => (
-                    <div key={t.audiusId} className="queue-item">
+                    <div key={t.audiusId || t.youtubeId} className="queue-item">
                       <span className="q-title">{t.title}</span>
                       <span className="q-artist">{t.artist}</span>
                     </div>
