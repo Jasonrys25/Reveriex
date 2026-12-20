@@ -241,7 +241,7 @@ export default function Discover() {
             <div className="track-list">
               {filteredTracks.map((t, idx) => (
                 <TrackRow
-                  key={t.audiusId}
+                  key={t.audiusId || t.youtubeId}
                   index={idx + 1}
                   track={t}
                   queue={filteredTracks}

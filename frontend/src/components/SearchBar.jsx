@@ -36,7 +36,6 @@ export default function SearchBar() {
   const wrapRef = useRef(null);
   const lastSentUrlQuery = useRef(urlQuery);
 
-  // Sync input when URL changes externally (chips, navigation, back button)
   useEffect(() => {
     if (urlQuery !== lastSentUrlQuery.current) {
       setTerm(urlQuery);
@@ -44,7 +43,6 @@ export default function SearchBar() {
     }
   }, [urlQuery]);
 
-  // Close popup when clicking outside
   useEffect(() => {
     function onDown(e) {
       if (!wrapRef.current?.contains(e.target)) setOpen(false);
@@ -53,7 +51,6 @@ export default function SearchBar() {
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
-  // Live popup search + live URL update on /search without pressing Enter
   useEffect(() => {
     const q = term.trim();
 
@@ -108,6 +105,7 @@ export default function SearchBar() {
   }
 
   function playFromPopup(track) {
+    if (!track) return;
     playTrack(track, results, term.trim());
     setOpen(false);
   }
@@ -167,11 +165,11 @@ export default function SearchBar() {
           {!loading && results.length > 0 && (
             <>
               <div className="search-popup-list">
-                {results.map((t) => {
+                {results.map((t, idx) => {
                   const cover = artOf(t);
                   return (
                     <div
-                      key={t.audiusId}
+                      key={t.audiusId || t.youtubeId || idx}
                       className="search-popup-item"
                       onClick={() => playFromPopup(t)}
                     >

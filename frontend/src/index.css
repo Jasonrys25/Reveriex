@@ -2191,3 +2191,25 @@ button.danger:hover {
 .search-page .search-form {
   display: none !important;
 }
+
+/* Fix inline-squished headings & remove old eyebrow inline behavior */
+.section-eyebrow {
+  display: block !important;
+  color: #b3b3b3;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+
+.hero-title,
+.heading-with-icon {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.trending-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
