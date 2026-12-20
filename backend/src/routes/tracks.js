@@ -13,11 +13,11 @@ const {
 
 const router = Router();
 
-// GET /api/tracks/youtube/trending?region=US&limit=25
+// GET /api/tracks/youtube/trending?region=PH&limit=30
 router.get('/youtube/trending', async (req, res, next) => {
   try {
-    const region = String(req.query.region || 'US').toUpperCase();
-    const limit = Math.min(Number(req.query.limit) || 25, 50);
+    const region = String(req.query.region || 'PH').toUpperCase();
+    const limit = Math.min(Number(req.query.limit) || 30, 50);
     const data = await getTrendingMusic(region, limit);
     res.json({ data });
   } catch (err) {
@@ -58,7 +58,7 @@ router.get('/youtube/search', async (req, res, next) => {
   }
 });
 
-// GET /api/tracks/search?q=lofi
+// Old Audius endpoints kept as fallback, but frontend no longer uses them
 router.get('/search', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim();
@@ -72,7 +72,6 @@ router.get('/search', async (req, res, next) => {
   }
 });
 
-// GET /api/tracks/trending
 router.get('/trending', async (req, res, next) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 20, 50);
@@ -83,7 +82,6 @@ router.get('/trending', async (req, res, next) => {
   }
 });
 
-// GET /api/tracks/:audiusId
 router.get('/:audiusId', async (req, res, next) => {
   try {
     const raw = await getTrackById(req.params.audiusId);

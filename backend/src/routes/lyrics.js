@@ -6,111 +6,325 @@ const router = Router();
 const LRCLIB = 'https://lrclib.net';
 const USER_AGENT = 'ReverieMusicApp/1.0 (https://github.com/Jasonrys25/Reveriex)';
 
+const lyricsCache = new Map();
+
+function getCached(key) {
+  const item = lyricsCache.get(key);
+  if (item && item.expires > Date.now()) return item.value;
+  if (item) lyricsCache.delete(key);
+  return null;
+}
+
+function setCached(key, value) {
+  lyricsCache.set(key, { value, expires: Date.now() + 60 * 60 * 1000 });
+  if (lyricsCache.size > 150) {
+    const firstKey = lyricsCache.keys().next().value;
+    lyricsCache.delete(firstKey);
+  }
+}
+
 function parseLRC(lrc) {
   if (!lrc) return [];
-  const lines = [];
+  const out = [];
 
   for (const raw of lrc.split('\n')) {
-    const m = raw.match(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)/);
-    if (!m) continue;
+    const line = raw.trim();
+    if (!line) continue;
 
-    const min = Number(m[1]);
-    const sec = Number(m[2]);
-    const ms = Number((m[3] || '0').padEnd(3, '0'));
-    const text = m[4].trim();
+    const times = [...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
+    if (!times.length) continue;
 
-    if (text) {
-      lines.push({
+    const text = line
+      .replace(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g, '')
+      .trim();
+
+    if (!text) continue;
+
+    for (const m of times) {
+      const min = Number(m[1]);
+      const sec = Number(m[2]);
+      const ms = Number((m[3] || '0').padEnd(3, '0'));
+
+      out.push({
         time: min * 60 + sec + ms / 1000,
         text,
       });
     }
   }
 
-  return lines;
+  out.sort((a, b) => a.time - b.time);
+  return out;
 }
 
-function cleanTitle(title = '') {
-  return String(title)
-    .replace(/\((official|lyrics?|audio|video|music video|hd|4k|visualizer)[^)]*\)/gi, '')
-    .replace(/\[(official|lyrics?|audio|video|music video|hd|4k|visualizer)[^\]]*\]/gi, '')
-    .replace(/official\s+(music\s+)?video/gi, '')
-    .replace(/official\s+audio/gi, '')
-    .replace(/lyric(s)?\s+video/gi, '')
+function cleanArtist(raw = '') {
+  return String(raw || '')
+    .replace(/^@/, '')
+    .replace(/VEVO$/i, '')
+    .replace(/\s*-\s*Topic$/i, '')
+    .replace(/\bOfficial\b/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-// GET /api/lyrics?artist=...&title=...&duration=...&q=...
+function stripVideoDecorations(input = '') {
+  return String(input || '')
+    .replace(
+      /\((?:official|lyrics?|audio|video|music video|hd|hq|4k|visualizer|live|performance|mv|m\/v|explicit|clean|color coded|with lyrics|prod\.?[^)]*)[^)]*\)/gi,
+      ' '
+    )
+    .replace(
+      /\[(?:official|lyrics?|audio|video|music video|hd|hq|4k|visualizer|live|performance|mv|m\/v|explicit|clean|color coded|with lyrics|prod\.?[^\]]*)[^\]]*\]/gi,
+      ' '
+    )
+    .replace(/\b(official\s+)?(music\s+)?video\b/gi, ' ')
+    .replace(/\bofficial\s+audio\b/gi, ' ')
+    .replace(/\blyrics?\s+video\b/gi, ' ')
+    .replace(/\bwith\s+lyrics\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseTrackInfo(rawTitle = '', rawArtist = '') {
+  let artist = cleanArtist(rawArtist);
+  let title = stripVideoDecorations(rawTitle);
+
+  // Handle "Artist - Song Title"
+  const dashMatch = title.match(/^(.+?)\s*[-–—]\s*(.+)$/);
+  if (dashMatch) {
+    const left = dashMatch[1].trim();
+    const right = dashMatch[2].trim();
+    const genericLeft = /^(official|music|video|audio|lyrics?|topic|hd|4k)$/i.test(left);
+
+    if (left && !genericLeft && left.length <= 60 && right) {
+      if (!artist || artist.toLowerCase() !== left.toLowerCase()) {
+        artist = left;
+      }
+      title = right;
+    }
+  }
+
+  title = stripVideoDecorations(title);
+
+  // Extract featured artist if present, and also create clean title without "ft."
+  let featuredArtist = '';
+  const featMatch = title.match(/\s*(?:feat\.?|ft\.?|featuring)\s+(.+)$/i);
+  if (featMatch) {
+    featuredArtist = featMatch[1].trim();
+  }
+
+  const titleNoFeat = title
+    .replace(/\s*(?:feat\.?|ft\.?|featuring)\s+.+$/i, '')
+    .trim();
+
+  // Sometimes title still has "Artist - Title" after stripping
+  let finalTitle = titleNoFeat || title;
+
+  const secondDash = finalTitle.match(/^(.+?)\s*[-–—]\s*(.+)$/);
+  if (secondDash) {
+    const left = secondDash[1].trim();
+    const right = secondDash[2].trim();
+    if (left && right && left.length <= 50 && !/^(official|music|video|audio)$/i.test(left)) {
+      if (!artist) artist = left;
+      finalTitle = right;
+    }
+  }
+
+  return {
+    artist: artist.trim(),
+    title: title.trim(),
+    titleNoFeat: finalTitle.trim(),
+    featuredArtist,
+  };
+}
+
+function normText(s = '') {
+  return String(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function scoreRecord(rec, title, artist) {
+  let score = 0;
+  if (rec.syncedLyrics) score += 120;
+  else if (rec.plainLyrics) score += 45;
+  if (rec.instrumental) score -= 100;
+
+  const rt = normText(rec.trackName || rec.name || '');
+  const ra = normText(rec.artistName || '');
+  const nt = normText(title);
+  const na = normText(artist);
+
+  if (rt && nt) {
+    if (rt === nt) score += 80;
+    else if (rt.includes(nt) || nt.includes(rt)) score += 45;
+    else {
+      const tw = new Set(nt.split(' ').filter(Boolean));
+      const rw = new Set(rt.split(' ').filter(Boolean));
+      let common = 0;
+      tw.forEach((w) => {
+        if (rw.has(w)) common++;
+      });
+      score += common * 7;
+    }
+  }
+
+  if (ra && na) {
+    if (ra === na) score += 55;
+    else if (ra.includes(na) || na.includes(ra)) score += 35;
+    else {
+      const aw = na.split(' ')[0];
+      if (aw && ra.includes(aw)) score += 20;
+    }
+  }
+
+  return score;
+}
+
+// GET /api/lyrics?artist=FLOW%20G&title=Cool%20Lang...
 router.get('/', async (req, res, next) => {
   try {
     const rawArtist = String(req.query.artist || '').trim();
     const rawTitle = String(req.query.title || '').trim();
-    const duration = Number(req.query.duration) || 0;
     const q = String(req.query.q || '').trim();
 
-    const artist = rawArtist.replace(/^@/, '').trim();
-    const title = cleanTitle(rawTitle);
+    const parsed = parseTrackInfo(rawTitle, rawArtist);
 
-    const headers = { 'User-Agent': USER_AGENT };
+    const cacheKey = `${normText(parsed.artist)}|${normText(parsed.title)}|${normText(parsed.titleNoFeat)}`;
+    const cached = getCached(cacheKey);
+    if (cached) return res.json(cached);
+
+    const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' };
 
     let record = null;
 
-    // 1. Exact match attempt
-    if (artist && title) {
+    const tryGet = async (artist_name, track_name) => {
+      if (!artist_name || !track_name) return null;
       try {
-        const params = {
-          artist_name: artist,
-          track_name: title,
-        };
-        if (duration > 0) params.duration = duration;
-
         const { data } = await axios.get(`${LRCLIB}/api/get`, {
-          params,
+          params: { artist_name, track_name },
           headers,
-          timeout: 8000,
+          timeout: 4500,
         });
-        record = data;
-      } catch (_) {
-        // fallback to search
+        if (data && (data.syncedLyrics || data.plainLyrics || data.instrumental)) {
+          return data;
+        }
+      } catch (_) {}
+      return null;
+    };
+
+    // 1. Exact LRCLIB gets
+    record =
+      (await tryGet(parsed.artist, parsed.titleNoFeat)) ||
+      (await tryGet(parsed.artist, parsed.title)) ||
+      null;
+
+    // 2. LRCLIB search fallback
+    if (!record) {
+      const queries = [];
+      if (parsed.artist && parsed.titleNoFeat) {
+        queries.push({ artist_name: parsed.artist, track_name: parsed.titleNoFeat });
+      }
+      if (parsed.titleNoFeat && parsed.artist) {
+        queries.push({ q: `${parsed.titleNoFeat} ${parsed.artist}` });
+      }
+      if (parsed.artist && parsed.title) {
+        queries.push({ q: `${parsed.title} ${parsed.artist}` });
+      }
+      if (parsed.titleNoFeat) {
+        queries.push({ q: parsed.titleNoFeat });
+      }
+      if (parsed.title) {
+        queries.push({ q: parsed.title });
+      }
+      if (q) {
+        queries.push({ q });
+      }
+
+      for (const params of queries) {
+        try {
+          const { data } = await axios.get(`${LRCLIB}/api/search`, {
+            params,
+            headers,
+            timeout: 4500,
+          });
+          const list = Array.isArray(data) ? data : [];
+          if (!list.length) continue;
+
+          const sorted = list
+            .slice()
+            .sort(
+              (a, b) =>
+                scoreRecord(b, parsed.titleNoFeat || parsed.title, parsed.artist) -
+                scoreRecord(a, parsed.titleNoFeat || parsed.title, parsed.artist)
+            );
+
+          const best =
+            sorted.find((r) => (r.syncedLyrics || r.plainLyrics) && !r.instrumental) ||
+            sorted[0];
+
+          if (best && (best.syncedLyrics || best.plainLyrics || best.instrumental)) {
+            record = best;
+            break;
+          }
+        } catch (_) {}
       }
     }
 
-    // 2. Search fallback
-    if (!record) {
-      const searchQ = q || [artist, title].filter(Boolean).join(' ');
-      if (searchQ) {
-        const { data } = await axios.get(`${LRCLIB}/api/search`, {
-          params: { q: searchQ },
-          headers,
-          timeout: 8000,
-        });
-
-        const list = Array.isArray(data) ? data : [];
-        record =
-          list.find((r) => r.syncedLyrics && !r.instrumental) ||
-          list.find((r) => r.plainLyrics) ||
-          list[0] ||
-          null;
-      }
+    if (record) {
+      const payload = {
+        found: true,
+        title: record.trackName || record.name || parsed.titleNoFeat || parsed.title,
+        artist: record.artistName || parsed.artist,
+        instrumental: !!record.instrumental,
+        synced: parseLRC(record.syncedLyrics),
+        plain: record.plainLyrics || '',
+        source: 'lrclib',
+      };
+      setCached(cacheKey, payload);
+      return res.json(payload);
     }
 
-    if (!record) {
-      return res.json({
-        found: false,
-        synced: [],
-        plain: '',
-      });
+    // 3. Fallback: Lyrics.ovh
+    const ovhAttempts = [
+      [parsed.artist, parsed.titleNoFeat],
+      [parsed.artist, parsed.title],
+    ].filter(([a, t]) => a && t);
+
+    for (const [a, t] of ovhAttempts) {
+      try {
+        const { data } = await axios.get(
+          `https://api.lyrics.ovh/v1/${encodeURIComponent(a)}/${encodeURIComponent(t)}`,
+          { timeout: 4500 }
+        );
+        if (data?.lyrics) {
+          const payload = {
+            found: true,
+            title: t,
+            artist: a,
+            instrumental: false,
+            synced: [],
+            plain: data.lyrics.replace(/\r\n/g, '\n').trim(),
+            source: 'lyrics.ovh',
+          };
+          setCached(cacheKey, payload);
+          return res.json(payload);
+        }
+      } catch (_) {}
     }
 
-    res.json({
-      found: true,
-      title: record.trackName || record.name || rawTitle,
-      artist: record.artistName || rawArtist,
-      instrumental: !!record.instrumental,
-      synced: parseLRC(record.syncedLyrics),
-      plain: record.plainLyrics || '',
-    });
+    const empty = {
+      found: false,
+      title: parsed.titleNoFeat || parsed.title,
+      artist: parsed.artist,
+      instrumental: false,
+      synced: [],
+      plain: '',
+      source: 'none',
+    };
+    setCached(cacheKey, empty);
+    return res.json(empty);
   } catch (err) {
     next(err);
   }

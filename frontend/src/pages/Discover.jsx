@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import { useAuth } from '../context/AuthContext';
@@ -6,20 +7,46 @@ import { usePlayer } from '../context/PlayerContext';
 
 const MIX_COLORS = ['#00e5ff', '#e5ff00', '#ff4d4d', '#ff66cc', '#a3ff66'];
 
+const GENRE_CHIPS = [
+  'OPM Hits',
+  'Pinoy Rap',
+  'Hip Hop',
+  'Rap',
+  'Pop Hits',
+  'BINI',
+  'SB19',
+  'Bruno Mars',
+  'Taylor Swift',
+  'The Weeknd',
+  'Lo-fi',
+];
+
+function artOf(track) {
+  if (!track) return '';
+  return (
+    track.artworkUrl ||
+    (track.youtubeId
+      ? `https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`
+      : '')
+  );
+}
+
 export default function Discover() {
   const { user } = useAuth();
   const { playTrack } = usePlayer();
+  const navigate = useNavigate();
 
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [region, setRegion] = useState('US');
+  const [region, setRegion] = useState('PH');
   const [filter, setFilter] = useState('All');
 
   useEffect(() => {
     setLoading(true);
+    setTracks([]);
 
     api
-      .get(`/tracks/youtube/trending?region=${region}&limit=30`)
+      .get(`/tracks/youtube/trending?region=${region}&limit=40`)
       .then(({ data }) => setTracks(data.data || []))
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -29,14 +56,14 @@ export default function Discover() {
     if (!tracks.length) return [];
 
     return [0, 1, 2, 3, 4].map((i) => {
-      const slice = tracks.slice(i * 4, i * 4 + 6);
+      const slice = tracks.slice(i * 5, i * 5 + 6);
       const lead = slice[0] || tracks[0];
 
       return {
         id: `mix-${i + 1}`,
         number: `0${i + 1}`,
         color: MIX_COLORS[i],
-        cover: lead.artworkUrl,
+        cover: artOf(lead),
         subtitle: slice
           .map((t) => t.artist)
           .slice(0, 3)
@@ -46,19 +73,29 @@ export default function Discover() {
     });
   }, [tracks]);
 
-  const quickCards = [
-    { label: '🔥 Trending Now', tracks },
-    { label: '🎧 Daily Mix 01', tracks: tracks.slice(0, 10) },
-    { label: '🎤 Top Hits', tracks: tracks.slice(10, 20) },
-    { label: '🎵 Discover', tracks: tracks.slice(20, 30) },
-  ];
-
   const filteredTracks =
     filter === 'All'
       ? tracks
       : tracks.filter((t) =>
-          t.title.toLowerCase().includes(filter.toLowerCase())
+          `${t.title} ${t.artist}`.toLowerCase().includes(filter.toLowerCase())
         );
+
+  const regionLabel =
+    region === 'PH'
+      ? 'the Philippines 🇵🇭'
+      : region === 'US'
+      ? 'the US 🇺🇸'
+      : region === 'GB'
+      ? 'the UK 🇬🇧'
+      : region === 'JP'
+      ? 'Japan 🇯🇵'
+      : region === 'KR'
+      ? 'Korea 🇰🇷'
+      : region === 'AU'
+      ? 'Australia 🇦🇺'
+      : region === 'CA'
+      ? 'Canada 🇨🇦'
+      : region;
 
   return (
     <div className="discover-page">
@@ -77,98 +114,174 @@ export default function Discover() {
           className="region-select"
           value={region}
           onChange={(e) => setRegion(e.target.value)}
+          title="Trending region"
         >
-          <option value="US">🌍 US</option>
           <option value="PH">🇵🇭 Philippines</option>
+          <option value="US">🇺🇸 US</option>
           <option value="GB">🇬🇧 UK</option>
           <option value="JP">🇯🇵 Japan</option>
           <option value="KR">🇰🇷 Korea</option>
-          <option value="CA">🇨🇦 Canada</option>
           <option value="AU">🇦🇺 Australia</option>
+          <option value="CA">🇨🇦 Canada</option>
         </select>
       </div>
 
-      <div className="quick-grid">
-        {quickCards.map((card, i) => (
+      <div className="trending-hero">
+        <div>
+          <div className="section-eyebrow">Live YouTube Music chart right now</div>
+          <h1>🔥 Trending in {regionLabel}</h1>
+        </div>
+
+        {tracks.length > 0 && (
           <button
-            key={i}
-            className="quick-card"
-            onClick={() =>
-              card.tracks?.length && playTrack(card.tracks[0], card.tracks)
-            }
+            className="hero-play-btn"
+            onClick={() => playTrack(tracks[0], tracks, `trending music ${region}`)}
           >
-            <div className="quick-art">
-              {card.tracks?.[0]?.artworkUrl ? (
-                <img src={card.tracks[0].artworkUrl} alt="" />
-              ) : (
-                <span>🎵</span>
-              )}
-            </div>
-            <span className="quick-label">{card.label}</span>
+            ▶ Play All
+          </button>
+        )}
+      </div>
+
+      <div className="quick-grid">
+        <button
+          className="quick-card"
+          onClick={() =>
+            tracks.length && playTrack(tracks[0], tracks, `trending music ${region}`)
+          }
+        >
+          <div className="quick-art">
+            {artOf(tracks[0]) ? <img src={artOf(tracks[0])} alt="" /> : <span>🔥</span>}
+          </div>
+          <span className="quick-label">🔥 Trending Now</span>
+        </button>
+
+        <button
+          className="quick-card"
+          onClick={() => navigate('/search?q=OPM Hits')}
+        >
+          <div className="quick-art">
+            <span>🇵🇭</span>
+          </div>
+          <span className="quick-label">OPM Right Now</span>
+        </button>
+
+        <button
+          className="quick-card"
+          onClick={() => navigate('/search?q=Hip Hop Rap Hits')}
+        >
+          <div className="quick-art">
+            <span>🎤</span>
+          </div>
+          <span className="quick-label">Hip Hop & Rap</span>
+        </button>
+
+        <button
+          className="quick-card"
+          onClick={() =>
+            mixes.length &&
+            playTrack(mixes[0].tracks[0], mixes[0].tracks, 'daily mix')
+          }
+        >
+          <div className="quick-art">
+            {mixes[0]?.cover ? <img src={mixes[0].cover} alt="" /> : <span>🎧</span>}
+          </div>
+          <span className="quick-label">Daily Mix 01</span>
+        </button>
+      </div>
+
+      <div className="chip-row">
+        {GENRE_CHIPS.map((chip) => (
+          <button
+            key={chip}
+            className="genre-chip"
+            onClick={() => navigate(`/search?q=${encodeURIComponent(chip)}`)}
+          >
+            {chip}
           </button>
         ))}
       </div>
 
-      <div className="section-block">
-        <div className="section-head">
-          <div>
-            <div className="section-eyebrow">Live chart</div>
-            <h2>🔥 Trending on YouTube Music</h2>
-          </div>
+      {loading ? (
+        <div className="skeleton-list">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="skeleton-row" />
+          ))}
         </div>
+      ) : (
+        <>
+          <div className="section-block">
+            <div className="section-head">
+              <div>
+                <div className="section-eyebrow">Updated live from YouTube</div>
+                <h2>🔥 Trending in {regionLabel}</h2>
+              </div>
+            </div>
 
-        {loading ? (
-          <p className="muted">Loading trending music...</p>
-        ) : (
-          <div className="track-list">
-            {filteredTracks.map((t, idx) => (
-              <TrackRow
-                key={t.audiusId}
-                index={idx + 1}
-                track={t}
-                queue={filteredTracks}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {mixes.length > 0 && (
-        <div className="section-block">
-          <div className="section-head">
-            <div>
-              <div className="section-eyebrow">Made For</div>
-              <h2>{user ? user.username : 'you'}</h2>
+            <div className="track-list">
+              {filteredTracks.map((t, idx) => (
+                <TrackRow
+                  key={t.audiusId}
+                  index={idx + 1}
+                  track={t}
+                  queue={filteredTracks}
+                  contextQuery={`trending music ${region}`}
+                />
+              ))}
             </div>
           </div>
 
-          <div className="mix-row">
-            {mixes.map((mix) => (
-              <div
-                key={mix.id}
-                className="mix-card"
-                onClick={() => playTrack(mix.tracks[0], mix.tracks)}
-              >
-                <div className="mix-cover-wrap">
-                  {mix.cover ? (
-                    <img src={mix.cover} alt={mix.id} className="mix-cover" />
-                  ) : (
-                    <div className="mix-cover placeholder">🎵</div>
-                  )}
-                  <span
-                    className="mix-badge"
-                    style={{ background: mix.color, color: '#000' }}
-                  >
-                    Daily Mix {mix.number}
-                  </span>
-                </div>
-                <div className="mix-sub">
-                  {mix.subtitle || 'Top picks for you'}
+          {mixes.length > 0 && (
+            <div className="section-block">
+              <div className="section-head">
+                <div>
+                  <div className="section-eyebrow">Made For</div>
+                  <h2>{user ? user.username : 'you'}</h2>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
+
+              <div className="mix-row">
+                {mixes.map((mix) => (
+                  <div
+                    key={mix.id}
+                    className="mix-card"
+                    onClick={() =>
+                      playTrack(
+                        mix.tracks[0],
+                        mix.tracks,
+                        `trending mix ${mix.number}`
+                      )
+                    }
+                  >
+                    <div className="mix-cover-wrap">
+                      {mix.cover ? (
+                        <img
+                          src={mix.cover}
+                          alt={mix.id}
+                          className="mix-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : null}
+                      <div className="mix-cover-fallback">🎵</div>
+
+                      <span
+                        className="mix-badge"
+                        style={{ background: mix.color, color: '#000' }}
+                      >
+                        Daily Mix {mix.number}
+                      </span>
+                    </div>
+
+                    <div className="mix-sub">
+                      {mix.subtitle || 'Top picks for you'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

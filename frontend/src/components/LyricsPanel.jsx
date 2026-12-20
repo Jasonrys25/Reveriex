@@ -3,115 +3,175 @@ import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
 
 export default function LyricsPanel() {
-  const { currentTrack, progress } = usePlayer();
+  const { currentTrack, progress, lyricsOpen, setLyricsOpen, seek } = usePlayer();
 
-  const [lyrics, setLyrics] = useState(null);
-  const [open, setOpen] = useState(false);
+  const [cache, setCache] = useState({});
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
   const activeLineRef = useRef(null);
-  const lastTrackIdRef = useRef(null);
 
+  const currentId = currentTrack?.audiusId || null;
+  const cached = currentId ? cache[currentId] : null;
+
+  // Prefetch lyrics as soon as a track is selected
   useEffect(() => {
-    const id = currentTrack?.audiusId || null;
-    if (id !== lastTrackIdRef.current) {
-      lastTrackIdRef.current = id;
-      setLyrics(null);
-      setError('');
-      setLoading(false);
-      setOpen(false);
-    }
-  }, [currentTrack?.audiusId]);
+    if (!currentTrack || !currentId) return;
+    if (cache[currentId]) return;
 
-  async function loadLyrics() {
-    if (!currentTrack) return;
-
+    let cancelled = false;
     setLoading(true);
-    setError('');
 
-    try {
-      const { data } = await api.get('/lyrics', {
+    const artist = (currentTrack.artist || '').trim();
+    const title = (currentTrack.title || '').trim();
+
+    api
+      .get('/lyrics', {
         params: {
-          artist: currentTrack.artist || '',
-          title: currentTrack.title || '',
+          artist,
+          title,
           duration: currentTrack.duration || 0,
-          q: `${currentTrack.title || ''} ${currentTrack.artist || ''}`,
+          q: `${title} ${artist}`.trim(),
         },
+      })
+      .then(({ data }) => {
+        if (!cancelled) {
+          setCache((prev) => ({ ...prev, [currentId]: data }));
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setCache((prev) => ({
+            ...prev,
+            [currentId]: {
+              found: false,
+              synced: [],
+              plain: '',
+              error:
+                err?.response?.data?.error ||
+                'Could not load lyrics for this track.',
+            },
+          }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
-      setLyrics(data);
-    } catch (err) {
-      setError('Lyrics not available for this track.');
-    } finally {
-      setLoading(false);
-    }
-  }
+    return () => {
+      cancelled = true;
+    };
+  }, [currentId, currentTrack, cache]);
 
-  function toggleLyrics() {
-    if (!open && !lyrics) {
-      loadLyrics();
-    }
-    setOpen((v) => !v);
-  }
-
-  const synced = lyrics?.synced || [];
-
+  const synced = cached?.synced || [];
   const activeIndex = synced.reduce((acc, line, idx) => {
     return progress >= line.time ? idx : acc;
   }, -1);
 
   useEffect(() => {
-    if (activeLineRef.current) {
+    if (lyricsOpen && activeLineRef.current) {
       activeLineRef.current.scrollIntoView({
         behavior: 'smooth',
         block: 'center',
       });
     }
-  }, [activeIndex]);
+  }, [activeIndex, lyricsOpen]);
 
-  if (!currentTrack) return null;
+  function retry() {
+    if (!currentId) return;
+    setCache((prev) => {
+      const next = { ...prev };
+      delete next[currentId];
+      return next;
+    });
+  }
+
+  if (!lyricsOpen || !currentTrack) return null;
 
   return (
-    <div className="lyrics-panel">
-      <button className="lyrics-toggle" onClick={toggleLyrics}>
-        {open ? 'Hide Lyrics' : '🎤 Show Live Lyrics'}
-      </button>
+    <>
+      <div className="lyrics-backdrop" onClick={() => setLyricsOpen(false)} />
 
-      {open && (
-        <div className="lyrics-box-scroll">
-          {loading && <p className="muted">Loading lyrics...</p>}
-          {error && <p className="error">{error}</p>}
+      <aside className="lyrics-drawer open" aria-label="Lyrics">
+        <div className="lyrics-drawer-header">
+          <div className="lyrics-drawer-heading">
+            <div className="lyrics-drawer-title">🎤 Live Lyrics</div>
+            <div className="lyrics-drawer-track">{currentTrack.title}</div>
+            <div className="lyrics-drawer-artist">{currentTrack.artist}</div>
+          </div>
 
-          {lyrics && !loading && !error && (
+          <button
+            type="button"
+            className="lyrics-close-btn"
+            onClick={() => setLyricsOpen(false)}
+            title="Close lyrics"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="lyrics-body">
+          {loading && !cached && (
+            <div className="lyrics-loading">
+              <span className="spinner" />
+              <span>Finding lyrics...</span>
+            </div>
+          )}
+
+          {cached?.error && (
+            <div className="lyrics-empty">
+              <div className="lyrics-empty-icon">⚠️</div>
+              <p>{cached.error}</p>
+              <button className="btn-animated" onClick={retry}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {cached && !cached.error && (
             <>
-              {lyrics.instrumental ? (
-                <p className="muted">Instrumental track</p>
+              {cached.instrumental ? (
+                <div className="lyrics-empty">
+                  <div className="lyrics-empty-icon">🎼</div>
+                  <p>Instrumental track — no lyrics available</p>
+                </div>
               ) : synced.length > 0 ? (
-                synced.map((line, idx) => (
-                  <p
-                    key={idx}
-                    ref={idx === activeIndex ? activeLineRef : null}
-                    className={`lyric-line ${
-                      idx === activeIndex ? 'active' : ''
-                    }`}
-                  >
-                    {line.text}
-                  </p>
-                ))
-              ) : lyrics.plain ? (
-                lyrics.plain.split('\n').map((l, idx) => (
-                  <p key={idx} className="lyric-line">
-                    {l}
-                  </p>
-                ))
+                <>
+                  <div className="lyrics-badge">Synced with playback</div>
+                  {synced.map((line, idx) => (
+                    <p
+                      key={idx}
+                      ref={idx === activeIndex ? activeLineRef : null}
+                      className={`lyric-line ${
+                        idx === activeIndex ? 'active' : ''
+                      }`}
+                      onClick={() => seek(line.time)}
+                      title="Jump to this timestamp"
+                    >
+                      {line.text}
+                    </p>
+                  ))}
+                </>
+              ) : cached.plain ? (
+                <>
+                  <div className="lyrics-badge">Lyrics</div>
+                  {cached.plain.split('\n').map((l, idx) => (
+                    <p key={idx} className="lyric-line">
+                      {l}
+                    </p>
+                  ))}
+                </>
               ) : (
-                <p className="muted">No lyrics found for this track.</p>
+                <div className="lyrics-empty">
+                  <div className="lyrics-empty-icon">😔</div>
+                  <p>No lyrics found for this track.</p>
+                  <button className="btn-animated" onClick={retry}>
+                    Retry
+                  </button>
+                </div>
               )}
             </>
           )}
         </div>
-      )}
-    </div>
+      </aside>
+    </>
   );
 }

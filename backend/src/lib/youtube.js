@@ -2,6 +2,23 @@ const axios = require('axios');
 
 const YT_API = 'https://www.googleapis.com/youtube/v3';
 
+const memoryCache = new Map();
+
+function getCached(key) {
+  const item = memoryCache.get(key);
+  if (item && item.expires > Date.now()) return item.value;
+  if (item) memoryCache.delete(key);
+  return null;
+}
+
+function setCached(key, value, ttlMs = 30 * 60 * 1000) {
+  memoryCache.set(key, { value, expires: Date.now() + ttlMs });
+  if (memoryCache.size > 120) {
+    const firstKey = memoryCache.keys().next().value;
+    memoryCache.delete(firstKey);
+  }
+}
+
 function getKey() {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) throw new Error('YOUTUBE_API_KEY is missing in .env');
@@ -16,6 +33,10 @@ function parseISODuration(iso) {
 }
 
 function normalizeYouTubeTrack({ id, snippet, duration }) {
+  const fallbackThumb = id
+    ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+    : null;
+
   return {
     audiusId: `youtube:${id}`,
     source: 'youtube',
@@ -27,13 +48,16 @@ function normalizeYouTubeTrack({ id, snippet, duration }) {
       snippet.thumbnails?.high?.url ||
       snippet.thumbnails?.medium?.url ||
       snippet.thumbnails?.default?.url ||
-      null,
+      fallbackThumb,
     streamUrl: null,
   };
 }
 
 async function searchYouTube(query, limit = 10) {
   const key = getKey();
+  const cacheKey = `search:${query}:${limit}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
 
   const searchRes = await axios.get(`${YT_API}/search`, {
     params: {
@@ -63,7 +87,7 @@ async function searchYouTube(query, limit = 10) {
   const details = detailsRes.data.items || [];
   const detailMap = Object.fromEntries(details.map((d) => [d.id, d]));
 
-  return items
+  const result = items
     .map((item) => {
       const id = item.id?.videoId;
       const detail = detailMap[id];
@@ -77,25 +101,50 @@ async function searchYouTube(query, limit = 10) {
       });
     })
     .filter(Boolean);
+
+  setCached(cacheKey, result, 15 * 60 * 1000);
+  return result;
 }
 
-// Live trending music for a country (default US)
-async function getTrendingMusic(regionCode = 'US', limit = 25) {
+// Live trending music for a country (default Philippines)
+async function getTrendingMusic(regionCode = 'PH', limit = 25) {
   const key = getKey();
+  const region = String(regionCode || 'PH').toUpperCase();
+  const cacheKey = `trending:${region}:${limit}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
 
-  const { data } = await axios.get(`${YT_API}/videos`, {
-    params: {
-      part: 'snippet,contentDetails,statistics,status',
-      chart: 'mostPopular',
-      videoCategoryId: '10',
-      regionCode,
-      maxResults: Math.min(limit, 50),
-      key,
-    },
-    timeout: 10000,
-  });
+  let items = [];
 
-  return (data.items || [])
+  try {
+    const { data } = await axios.get(`${YT_API}/videos`, {
+      params: {
+        part: 'snippet,contentDetails,statistics,status',
+        chart: 'mostPopular',
+        videoCategoryId: '10',
+        regionCode: region,
+        maxResults: Math.min(limit, 50),
+        key,
+      },
+      timeout: 10000,
+    });
+    items = data.items || [];
+  } catch (err) {
+    // If category filter fails for a region, fall back to general mostPopular
+    const { data } = await axios.get(`${YT_API}/videos`, {
+      params: {
+        part: 'snippet,contentDetails,statistics,status',
+        chart: 'mostPopular',
+        regionCode: region,
+        maxResults: Math.min(limit, 50),
+        key,
+      },
+      timeout: 10000,
+    });
+    items = data.items || [];
+  }
+
+  const result = items
     .filter((v) => v.status?.embeddable !== false)
     .map((v) =>
       normalizeYouTubeTrack({
@@ -103,41 +152,46 @@ async function getTrendingMusic(regionCode = 'US', limit = 25) {
         snippet: v.snippet,
         duration: parseISODuration(v.contentDetails?.duration || 'PT0S'),
       })
-    );
+    )
+    .slice(0, limit);
+
+  setCached(cacheKey, result, 30 * 60 * 1000);
+  return result;
 }
 
-// Similar tracks / auto-radio based on video tags + channel/artist + query
+// Similar tracks / auto-radio based on query + video tags + channel
 async function getRelatedTracks({ videoId, query = '', artist = '', limit = 15 }) {
   const key = getKey();
+  const cacheKey = `related:${videoId}:${query}:${limit}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
 
   let tags = [];
   let channelTitle = artist || '';
 
   if (videoId) {
-    const { data } = await axios.get(`${YT_API}/videos`, {
-      params: {
-        part: 'snippet',
-        id: videoId,
-        key,
-      },
-      timeout: 10000,
-    });
-    const sn = data.items?.[0]?.snippet;
-    if (sn) {
-      tags = sn.tags || [];
-      channelTitle = sn.channelTitle || channelTitle;
-    }
+    try {
+      const { data } = await axios.get(`${YT_API}/videos`, {
+        params: { part: 'snippet', id: videoId, key },
+        timeout: 10000,
+      });
+      const sn = data.items?.[0]?.snippet;
+      if (sn) {
+        tags = sn.tags || [];
+        channelTitle = sn.channelTitle || channelTitle;
+      }
+    } catch (_) {}
   }
 
   const seedParts = [
+    String(query || '').trim(),
     channelTitle,
     ...tags.slice(0, 4),
-    query,
   ]
     .map((s) => String(s || '').trim())
     .filter(Boolean);
 
-  const searchQuery = seedParts.join(' ') || 'popular music mix';
+  const searchQuery = seedParts.join(' ') || 'popular music hits';
 
   const searchRes = await axios.get(`${YT_API}/search`, {
     params: {
@@ -145,7 +199,7 @@ async function getRelatedTracks({ videoId, query = '', artist = '', limit = 15 }
       type: 'video',
       videoCategoryId: '10',
       q: searchQuery,
-      maxResults: Math.min(limit + 2, 25),
+      maxResults: Math.min(limit + 3, 25),
       key,
     },
     timeout: 10000,
@@ -171,7 +225,7 @@ async function getRelatedTracks({ videoId, query = '', artist = '', limit = 15 }
     (detailsRes.data.items || []).map((d) => [d.id, d])
   );
 
-  return items
+  const result = items
     .map((item) => {
       const id = item.id.videoId;
       const detail = detailMap[id];
@@ -186,6 +240,9 @@ async function getRelatedTracks({ videoId, query = '', artist = '', limit = 15 }
     })
     .filter(Boolean)
     .slice(0, limit);
+
+  setCached(cacheKey, result, 2 * 60 * 60 * 1000);
+  return result;
 }
 
 module.exports = {

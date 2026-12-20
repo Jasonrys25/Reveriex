@@ -9,7 +9,7 @@ import api from '../api/client';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { currentTrack, queue, index } = usePlayer();
+  const { currentTrack, queue, index, toggleLyrics, lyricsOpen } = usePlayer();
   const navigate = useNavigate();
 
   const [playlists, setPlaylists] = useState([]);
@@ -20,7 +20,6 @@ export default function Layout() {
       setPlaylists([]);
       return;
     }
-
     api
       .get('/playlists')
       .then(({ data }) => setPlaylists(data.data))
@@ -34,7 +33,6 @@ export default function Layout() {
 
   function handleSearch(e) {
     e.preventDefault();
-
     if (searchTerm.trim()) {
       navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
     } else {
@@ -65,9 +63,8 @@ export default function Layout() {
 
             <div className="library-links">
               <NavLink to="/" className="lib-item">
-                🔥 Trending
+                🇵🇭 Trending PH
               </NavLink>
-
               {user && (
                 <>
                   <NavLink to="/favorites" className="lib-item">
@@ -78,7 +75,6 @@ export default function Layout() {
                   </NavLink>
                 </>
               )}
-
               {user?.role === 'ADMIN' && (
                 <NavLink to="/admin" className="lib-item">
                   🛡️ Admin Panel
@@ -172,7 +168,15 @@ export default function Layout() {
               <div className="np-title">{currentTrack.title}</div>
               <div className="np-artist">{currentTrack.artist}</div>
 
-              <LyricsPanel />
+              <button
+                type="button"
+                className={`lyrics-pill-btn full-width ${
+                  lyricsOpen ? 'active' : ''
+                }`}
+                onClick={toggleLyrics}
+              >
+                🎤 {lyricsOpen ? 'Hide Lyrics' : 'Show Live Lyrics'}
+              </button>
 
               {upNext.length > 0 && (
                 <div className="queue-preview">
@@ -191,13 +195,14 @@ export default function Layout() {
               <div className="np-placeholder-art">🎧</div>
               <h3>Start listening</h3>
               <p className="muted">
-                Play any track to see details and up-next queue here.
+                Play any track to see details, lyrics, and up-next queue here.
               </p>
             </div>
           )}
         </aside>
       </div>
 
+      <LyricsPanel />
       <PlayerBar />
     </div>
   );

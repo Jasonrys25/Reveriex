@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
@@ -11,12 +11,31 @@ function fmt(sec) {
   return `${m}:${s}`;
 }
 
-export default function TrackRow({ track, queue = [track], index, onRemoved }) {
+export default function TrackRow({
+  track,
+  queue = [track],
+  index,
+  onRemoved,
+  contextQuery = '',
+}) {
   const { playTrack, currentTrack, isPlaying, togglePlay } = usePlayer();
   const { user } = useAuth();
+
   const [fav, setFav] = useState(false);
   const [playlists, setPlaylists] = useState(null);
   const [showPicker, setShowPicker] = useState(false);
+
+  const fallbackArt = track.youtubeId
+    ? `https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`
+    : '';
+
+  const [imgSrc, setImgSrc] = useState(
+    track.artworkUrl || fallbackArt || ''
+  );
+
+  useEffect(() => {
+    setImgSrc(track.artworkUrl || fallbackArt || '');
+  }, [track.audiusId, track.artworkUrl, fallbackArt]);
 
   const isCurrent = currentTrack?.audiusId === track.audiusId;
 
@@ -24,7 +43,7 @@ export default function TrackRow({ track, queue = [track], index, onRemoved }) {
     if (isCurrent) {
       togglePlay();
     } else {
-      playTrack(track, queue);
+      playTrack(track, queue, contextQuery);
     }
   }
 
@@ -70,14 +89,31 @@ export default function TrackRow({ track, queue = [track], index, onRemoved }) {
   return (
     <div className={`track-row ${isCurrent ? 'active' : ''}`}>
       <div className="track-index">
-        {index ? <span>{index}</span> : null}
-        <button className="row-play-btn" onClick={handlePlay}>
+        {isCurrent && isPlaying ? (
+          <div className="equalizer" title="Now playing">
+            <span />
+            <span />
+            <span />
+          </div>
+        ) : (
+          <span className="index-num">{index}</span>
+        )}
+
+        <button className="row-play-btn" onClick={handlePlay} title="Play">
           {isCurrent && isPlaying ? '⏸' : '▶'}
         </button>
       </div>
 
-      {track.artworkUrl ? (
-        <img className="track-art" src={track.artworkUrl} alt={track.title} />
+      {imgSrc ? (
+        <img
+          className={`track-art ${isCurrent && isPlaying ? 'spin-soft' : ''}`}
+          src={imgSrc}
+          alt={track.title}
+          onError={() => {
+            if (imgSrc !== fallbackArt) setImgSrc(fallbackArt);
+            else setImgSrc('');
+          }}
+        />
       ) : (
         <div className="track-art placeholder">🎵</div>
       )}
@@ -90,16 +126,25 @@ export default function TrackRow({ track, queue = [track], index, onRemoved }) {
       <span className="track-duration">{fmt(track.duration)}</span>
 
       {user && (
-        <button className="icon-btn" onClick={toggleFavorite} title="Favorite">
-          {fav ? '♥' : '♡'}
+        <button
+          className={`icon-btn heart-btn ${fav ? 'liked' : ''}`}
+          onClick={toggleFavorite}
+          title="Favorite"
+        >
+          {fav ? '❤️' : '♡'}
         </button>
       )}
 
       {user && !onRemoved && (
         <div className="playlist-picker-wrap">
-          <button className="icon-btn" onClick={openPlaylistPicker} title="Add to playlist">
+          <button
+            className="icon-btn plus-btn"
+            onClick={openPlaylistPicker}
+            title="Add to playlist"
+          >
             ＋
           </button>
+
           {showPicker && (
             <div className="playlist-picker">
               {playlists && playlists.length > 0 ? (
@@ -117,7 +162,11 @@ export default function TrackRow({ track, queue = [track], index, onRemoved }) {
       )}
 
       {onRemoved && (
-        <button className="icon-btn" onClick={() => onRemoved(track)} title="Remove">
+        <button
+          className="icon-btn remove-btn"
+          onClick={() => onRemoved(track)}
+          title="Remove"
+        >
           ✕
         </button>
       )}

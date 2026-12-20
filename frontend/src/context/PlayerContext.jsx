@@ -24,75 +24,35 @@ export function PlayerProvider({ children }) {
   const [volume, setVolumeState] = useState(1);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState('off');
+  const [lyricsOpen, setLyricsOpen] = useState(false);
 
+  const queueRef = useRef([]);
+  const indexRef = useRef(0);
+  const currentQueryRef = useRef('');
   const relatedLoadedFor = useRef(new Set());
   const isFetchingRelated = useRef(false);
 
+  useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
+
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
+
   const currentTrack = queue[index] || null;
 
-  const fetchRelatedIntoQueue = useCallback(
-    async (track, query = '') => {
-      if (!track || track.source !== 'youtube' || !track.youtubeId) return;
-      if (relatedLoadedFor.current.has(track.youtubeId)) return;
-      if (isFetchingRelated.current) return;
-
-      relatedLoadedFor.current.add(track.youtubeId);
-      isFetchingRelated.current = true;
-
-      try {
-        const { data } = await api.get('/tracks/youtube/related', {
-          params: {
-            videoId: track.youtubeId,
-            artist: track.artist || '',
-            q: query || '',
-            limit: 15,
-          },
-        });
-
-        const related = data.data || [];
-
-        if (related.length) {
-          setQueue((prev) => {
-            const seen = new Set(prev.map((t) => t.audiusId));
-            const fresh = related.filter((t) => !seen.has(t.audiusId));
-            return [...prev, ...fresh];
-          });
-        }
-      } catch (_) {
-        // ignore related fetch errors
-      } finally {
-        isFetchingRelated.current = false;
-      }
-    },
-    []
-  );
-
-  const playTrack = useCallback(
-    (track, newQueue = null, contextQuery = '') => {
+  const loadTrack = useCallback(
+    (track, nextIndex, nextQueue = null) => {
       if (!track) return;
 
-      const list = newQueue && newQueue.length ? newQueue : [track];
-      const idx = Math.max(
-        0,
-        list.findIndex((t) => t.audiusId === track.audiusId)
-      );
-
-      // Shuffle the upcoming queue if shuffle is enabled
-      let finalQueue = list;
-      let finalIndex = idx;
-
-      if (shuffle && list.length > 1) {
-        const others = list.filter((t) => t.audiusId !== track.audiusId);
-        for (let i = others.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [others[i], others[j]] = [others[j], others[i]];
-        }
-        finalQueue = [track, ...others];
-        finalIndex = 0;
+      if (nextQueue) {
+        queueRef.current = nextQueue;
+        setQueue(nextQueue);
       }
 
-      setQueue(finalQueue);
-      setIndex(finalIndex);
+      indexRef.current = nextIndex;
+      setIndex(nextIndex);
       setProgress(0);
       setDuration(track.duration || 0);
       setIsPlaying(true);
@@ -109,14 +69,6 @@ export function PlayerProvider({ children }) {
             ytPlayer.playVideo();
           } catch (_) {}
         }
-
-        // Auto-suggest related tracks / same genre
-        if (!newQueue || newQueue.length <= 1) {
-          fetchRelatedIntoQueue(track, contextQuery);
-        } else {
-          // Also append related tracks so shuffle/next keeps suggesting similar artists
-          fetchRelatedIntoQueue(track, contextQuery);
-        }
       } else if (ytPlayer) {
         try {
           ytPlayer.stopVideo?.();
@@ -127,54 +79,112 @@ export function PlayerProvider({ children }) {
         api.post('/history', track).catch(() => {});
       }
     },
-    [user, ytPlayer, volume, shuffle, fetchRelatedIntoQueue]
+    [ytPlayer, volume, user]
+  );
+
+  const fetchRelatedIntoQueue = useCallback(
+    async (track, query = '', autoPlay = false) => {
+      if (!track || track.source !== 'youtube' || !track.youtubeId) return;
+
+      const effectiveQuery = query || currentQueryRef.current || '';
+      const key = `${track.youtubeId}|${effectiveQuery}`;
+
+      if (relatedLoadedFor.current.has(key)) return;
+      if (isFetchingRelated.current) return;
+
+      relatedLoadedFor.current.add(key);
+      isFetchingRelated.current = true;
+
+      try {
+        const { data } = await api.get('/tracks/youtube/related', {
+          params: {
+            videoId: track.youtubeId,
+            artist: track.artist || '',
+            q: effectiveQuery,
+            limit: 20,
+          },
+        });
+
+        const related = data.data || [];
+        const prev = queueRef.current;
+        const seen = new Set(prev.map((t) => t.audiusId));
+
+        const fresh = related.filter((t) => !seen.has(t.audiusId));
+
+        if (fresh.length) {
+          const nextQueue = [...prev, ...fresh];
+          queueRef.current = nextQueue;
+          setQueue(nextQueue);
+
+          if (autoPlay) {
+            loadTrack(fresh[0], prev.length, null);
+          }
+        }
+      } catch (_) {
+        // ignore related fetch errors
+      } finally {
+        isFetchingRelated.current = false;
+      }
+    },
+    [loadTrack]
+  );
+
+  const playTrack = useCallback(
+    (track, newQueue = null, contextQuery = '') => {
+      if (!track) return;
+
+      currentQueryRef.current = contextQuery || '';
+
+      let list = newQueue && newQueue.length ? [...newQueue] : [track];
+
+      if (!list.some((t) => t.audiusId === track.audiusId)) {
+        list = [track, ...list];
+      }
+
+      let idx = list.findIndex((t) => t.audiusId === track.audiusId);
+      if (idx < 0) idx = 0;
+
+      if (shuffle && list.length > 1) {
+        const others = list.filter((t) => t.audiusId !== track.audiusId);
+        for (let i = others.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [others[i], others[j]] = [others[j], others[i]];
+        }
+        list = [track, ...others];
+        idx = 0;
+      }
+
+      queueRef.current = list;
+      loadTrack(track, idx, list);
+
+      if (track.source === 'youtube') {
+        // Appends similar-genre / similar-artist songs to the queue
+        fetchRelatedIntoQueue(track, contextQuery, false);
+      }
+    },
+    [shuffle, loadTrack, fetchRelatedIntoQueue]
   );
 
   const advanceToIndex = useCallback(
     (nextIndex) => {
-      const nextTrack = queue[nextIndex];
+      const q = queueRef.current;
+      const nextTrack = q[nextIndex];
       if (!nextTrack) return;
 
-      setIndex(nextIndex);
-      setProgress(0);
-      setDuration(nextTrack.duration || 0);
-      setIsPlaying(true);
-
-      if (nextTrack.source === 'youtube') {
-        try {
-          audioRef.current?.pause?.();
-        } catch (_) {}
-
-        if (ytPlayer && nextTrack.youtubeId) {
-          try {
-            ytPlayer.loadVideoById(nextTrack.youtubeId);
-            ytPlayer.setVolume(Math.round(volume * 100));
-            ytPlayer.playVideo();
-          } catch (_) {}
-        }
-
-        // Fetch more related tracks if running low
-        if (nextIndex >= queue.length - 3) {
-          fetchRelatedIntoQueue(nextTrack);
-        }
-      } else if (ytPlayer) {
-        try {
-          ytPlayer.stopVideo?.();
-        } catch (_) {}
-      }
-
-      if (user) {
-        api.post('/history', nextTrack).catch(() => {});
-      }
+      loadTrack(nextTrack, nextIndex, null);
     },
-    [queue, ytPlayer, volume, user, fetchRelatedIntoQueue]
+    [loadTrack]
   );
 
   const playNext = useCallback(() => {
-    if (!queue.length) return;
+    const q = queueRef.current;
+    const idx = indexRef.current;
+    const cur = q[idx] || null;
 
-    if (repeat === 'one' && currentTrack) {
-      if (currentTrack.source === 'youtube' && ytPlayer) {
+    if (!q.length) return;
+
+    if (repeat === 'one' && cur) {
+      if (cur.source === 'youtube' && ytPlayer) {
         try {
           ytPlayer.seekTo(0, true);
           ytPlayer.playVideo();
@@ -186,27 +196,21 @@ export function PlayerProvider({ children }) {
       return;
     }
 
-    if (queue.length === 1 && currentTrack?.source === 'youtube') {
-      fetchRelatedIntoQueue(currentTrack);
-      return;
-    }
-
     let nextIndex;
 
-    if (shuffle && queue.length > 1) {
+    if (shuffle && q.length > 1) {
       do {
-        nextIndex = Math.floor(Math.random() * queue.length);
-      } while (nextIndex === index && queue.length > 1);
+        nextIndex = Math.floor(Math.random() * q.length);
+      } while (nextIndex === idx && q.length > 1);
     } else {
-      nextIndex = index + 1;
+      nextIndex = idx + 1;
 
-      if (nextIndex >= queue.length) {
+      if (nextIndex >= q.length) {
         if (repeat === 'all') {
           nextIndex = 0;
         } else {
-          // If YouTube track and end of queue, fetch related and keep going
-          if (currentTrack?.source === 'youtube') {
-            fetchRelatedIntoQueue(currentTrack);
+          if (cur?.source === 'youtube') {
+            fetchRelatedIntoQueue(cur, currentQueryRef.current, true);
           } else {
             setIsPlaying(false);
           }
@@ -216,16 +220,7 @@ export function PlayerProvider({ children }) {
     }
 
     advanceToIndex(nextIndex);
-  }, [
-    queue,
-    index,
-    currentTrack,
-    repeat,
-    shuffle,
-    ytPlayer,
-    advanceToIndex,
-    fetchRelatedIntoQueue,
-  ]);
+  }, [repeat, shuffle, ytPlayer, advanceToIndex, fetchRelatedIntoQueue]);
 
   const togglePlay = useCallback(() => {
     if (!currentTrack) return;
@@ -263,9 +258,13 @@ export function PlayerProvider({ children }) {
   }, [currentTrack, isPlaying, ytPlayer]);
 
   const playPrev = useCallback(() => {
-    if (!queue.length) return;
+    const q = queueRef.current;
+    const idx = indexRef.current;
+    const cur = q[idx] || null;
 
-    if (currentTrack?.source === 'youtube' && ytPlayer) {
+    if (!q.length) return;
+
+    if (cur?.source === 'youtube' && ytPlayer) {
       if ((ytPlayer.getCurrentTime?.() || 0) > 3) {
         try {
           ytPlayer.seekTo(0, true);
@@ -277,9 +276,9 @@ export function PlayerProvider({ children }) {
       return;
     }
 
-    const prev = (index - 1 + queue.length) % queue.length;
+    const prev = (idx - 1 + q.length) % q.length;
     advanceToIndex(prev);
-  }, [queue, index, currentTrack, ytPlayer, advanceToIndex]);
+  }, [ytPlayer, advanceToIndex]);
 
   function seek(time) {
     if (currentTrack?.source === 'youtube') {
@@ -306,11 +305,37 @@ export function PlayerProvider({ children }) {
   }
 
   function toggleShuffle() {
-    setShuffle((s) => !s);
+    setShuffle((prev) => {
+      const next = !prev;
+
+      if (next) {
+        const q = queueRef.current;
+        const cur = q[indexRef.current];
+
+        if (q.length > 1 && cur) {
+          const others = q.filter((t) => t.audiusId !== cur.audiusId);
+          for (let i = others.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [others[i], others[j]] = [others[j], others[i]];
+          }
+          const newQ = [cur, ...others];
+          queueRef.current = newQ;
+          setQueue(newQ);
+          indexRef.current = 0;
+          setIndex(0);
+        }
+      }
+
+      return next;
+    });
   }
 
   function cycleRepeat() {
     setRepeat((r) => (r === 'off' ? 'all' : r === 'all' ? 'one' : 'off'));
+  }
+
+  function toggleLyrics() {
+    setLyricsOpen((v) => !v);
   }
 
   useEffect(() => {
@@ -352,6 +377,9 @@ export function PlayerProvider({ children }) {
         volume,
         shuffle,
         repeat,
+        lyricsOpen,
+        setLyricsOpen,
+        toggleLyrics,
         audioRef,
         ytPlayer,
         setYtPlayer,
