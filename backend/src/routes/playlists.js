@@ -36,12 +36,15 @@ router.post('/', async (req, res, next) => {
   try {
     const parsed = createSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
+      return res.status(400).json({
+        error: 'Invalid input',
+        details: parsed.error.flatten(),
+      });
     }
 
     const playlist = await prisma.playlist.create({
       data: {
-        name: parsed.data.name,
+        name: parsed.data.name.trim(),
         description: parsed.data.description ?? null,
         isPublic: parsed.data.isPublic ?? false,
         userId: req.user.id,
@@ -77,7 +80,10 @@ router.patch('/:id', async (req, res, next) => {
   try {
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() });
+      return res.status(400).json({
+        error: 'Invalid input',
+        details: parsed.error.flatten(),
+      });
     }
 
     const existing = await prisma.playlist.findFirst({
@@ -121,17 +127,26 @@ router.post('/:id/tracks', async (req, res, next) => {
     try {
       track = await ensureTrack(req.body);
     } catch (err) {
-      return res.status(400).json({ error: 'Invalid track payload', details: err.issues || err.message });
+      return res.status(400).json({
+        error: 'Invalid track payload',
+        details: err.message,
+      });
     }
 
     const last = await prisma.playlistTrack.findFirst({
       where: { playlistId: playlist.id },
       orderBy: { position: 'desc' },
     });
+
     const nextPosition = last ? last.position + 1 : 0;
 
     const item = await prisma.playlistTrack.upsert({
-      where: { playlistId_trackId: { playlistId: playlist.id, trackId: track.id } },
+      where: {
+        playlistId_trackId: {
+          playlistId: playlist.id,
+          trackId: track.id,
+        },
+      },
       update: {},
       create: {
         playlistId: playlist.id,
@@ -154,7 +169,9 @@ router.delete('/:id/tracks/:audiusId', async (req, res, next) => {
     });
     if (!playlist) return res.status(404).json({ error: 'Playlist not found' });
 
-    const track = await prisma.track.findUnique({ where: { audiusId: req.params.audiusId } });
+    const track = await prisma.track.findUnique({
+      where: { audiusId: req.params.audiusId },
+    });
     if (!track) return res.status(404).json({ error: 'Track not found' });
 
     await prisma.playlistTrack.deleteMany({

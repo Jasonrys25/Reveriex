@@ -9,8 +9,6 @@ import {
   IconPlay,
   IconMusic,
   IconHeadphones,
-  IconHeart,
-  IconGlobe,
   IconMic,
 } from '../components/Icons';
 
@@ -86,16 +84,18 @@ export default function Discover() {
     filter === 'All'
       ? tracks
       : tracks.filter((t) =>
-          `${t.title} ${t.artist}`.toLowerCase().includes(filter.toLowerCase())
+          `${t.title} ${t.artist}`
+            .toLowerCase()
+            .includes(filter.toLowerCase())
         );
 
   const regionLabel =
     region === 'PH'
-      ? 'the Philippines'
+      ? 'Philippines'
       : region === 'US'
-      ? 'the US'
+      ? 'United States'
       : region === 'GB'
-      ? 'the UK'
+      ? 'United Kingdom'
       : region === 'JP'
       ? 'Japan'
       : region === 'KR'
@@ -136,16 +136,10 @@ export default function Discover() {
       </div>
 
       <div className="trending-hero">
-        <div>
-          <div className="section-eyebrow">
-            <IconGlobe size={14} />
-            <span>Live YouTube Music chart right now</span>
-          </div>
-          <h1 className="hero-title">
-            <IconFlame size={26} />
-            <span>Trending in {regionLabel}</span>
-          </h1>
-        </div>
+        <h1 className="hero-title">
+          <IconFlame size={26} />
+          <span>Trending in {regionLabel}</span>
+        </h1>
 
         {tracks.length > 0 && (
           <button
@@ -195,7 +189,7 @@ export default function Discover() {
           <div className="quick-art">
             <IconMic size={24} />
           </div>
-          <span className="quick-label">Hip Hop & Rap</span>
+          <span className="quick-label">Hip Hop &amp; Rap</span>
         </button>
 
         <button
@@ -238,15 +232,10 @@ export default function Discover() {
         <>
           <div className="section-block">
             <div className="section-head">
-              <div>
-                <div className="section-eyebrow">
-                  Updated live from YouTube
-                </div>
-                <h2 className="heading-with-icon">
-                  <IconFlame size={20} />
-                  <span>Trending in {regionLabel}</span>
-                </h2>
-              </div>
+              <h2 className="heading-with-icon">
+                <IconFlame size={20} />
+                <span>Trending in {regionLabel}</span>
+              </h2>
             </div>
 
             <div className="track-list">

@@ -1,45 +1,54 @@
-const { z } = require('zod');
 const prisma = require('./prisma');
 
-const nullableUrl = z
-  .union([z.string(), z.null(), z.undefined()])
-  .transform((v) => {
-    if (!v || typeof v !== 'string' || !v.trim()) return null;
-    return v.trim();
-  });
-
-const trackInputSchema = z.object({
-  audiusId: z.string().min(1),
-  source: z.enum(['audius', 'youtube']).default('audius'),
-  youtubeId: z.string().nullable().optional(),
-  title: z.string().min(1),
-  artist: z.string().min(1),
-  duration: z.coerce.number().int().nonnegative().default(0),
-  artworkUrl: nullableUrl.optional(),
-  streamUrl: nullableUrl.optional(),
-});
-
 async function ensureTrack(input) {
-  const data = trackInputSchema.parse(input);
+  const raw = input || {};
+
+  const audiusId =
+    raw.audiusId ||
+    (raw.youtubeId ? `youtube:${raw.youtubeId}` : null);
+
+  if (!audiusId) {
+    const err = new Error('Missing audiusId/youtubeId');
+    err.status = 400;
+    throw err;
+  }
+
+  const idStr = String(audiusId);
+  const source =
+    raw.source || (idStr.startsWith('youtube:') ? 'youtube' : 'audius');
+
+  const youtubeId =
+    raw.youtubeId ||
+    (source === 'youtube' ? idStr.replace(/^youtube:/, '') : null);
+
+  const artworkUrl =
+    raw.artworkUrl && String(raw.artworkUrl).trim()
+      ? String(raw.artworkUrl).trim()
+      : null;
+
+  const streamUrl =
+    raw.streamUrl && String(raw.streamUrl).trim()
+      ? String(raw.streamUrl).trim()
+      : null;
 
   const payload = {
-    source: data.source,
-    youtubeId: data.youtubeId ?? null,
-    title: data.title,
-    artist: data.artist,
-    duration: data.duration,
-    artworkUrl: data.artworkUrl ?? null,
-    streamUrl: data.streamUrl ?? null,
+    source,
+    youtubeId: youtubeId || null,
+    title: String(raw.title || 'Untitled').trim() || 'Untitled',
+    artist: String(raw.artist || 'Unknown Artist').trim() || 'Unknown Artist',
+    duration: Math.max(0, Math.floor(Number(raw.duration) || 0)),
+    artworkUrl,
+    streamUrl,
   };
 
   return prisma.track.upsert({
-    where: { audiusId: data.audiusId },
+    where: { audiusId: idStr },
     update: payload,
     create: {
-      audiusId: data.audiusId,
+      audiusId: idStr,
       ...payload,
     },
   });
 }
 
-module.exports = { ensureTrack, trackInputSchema };
+module.exports = { ensureTrack };

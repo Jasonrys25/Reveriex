@@ -2088,3 +2088,99 @@ button.danger:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Remove the rule that hid the playlist form */
+.search-form {
+  display: flex !important;
+}
+.search-page .search-form {
+  display: none !important;
+}
+
+/* Fix inline squished headings */
+.section-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b3b3b3;
+  font-size: 0.85rem;
+  margin-bottom: 2px;
+}
+.hero-title,
+.heading-with-icon {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.trending-hero {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.trending-hero .hero-title {
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+
+/* Visible playlist creation form */
+.playlist-create-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.playlist-create-form input {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: none;
+  background: #242424;
+  color: #fff;
+  outline: none;
+  transition: box-shadow 0.2s, background 0.2s;
+}
+.playlist-create-form input:focus {
+  background: #2c2c2c;
+  box-shadow: 0 0 0 2px #1db954;
+}
+.playlist-create-form button {
+  border-radius: 999px;
+  padding: 0 22px;
+  background: #1db954;
+  color: #000;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.playlist-create-form button:hover {
+  background: #1ed760;
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 0 18px rgba(29, 185, 84, 0.35);
+}
+
+.playlist-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: #242424;
+  display: grid;
+  place-items: center;
+  color: #1ed760;
+  margin-bottom: 8px;
+}
+
+.added-toast {
+  font-size: 0.75rem;
+  color: #1ed760;
+  background: rgba(29, 185, 84, 0.14);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.icon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

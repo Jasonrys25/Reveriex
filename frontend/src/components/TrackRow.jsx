@@ -30,16 +30,16 @@ export default function TrackRow({
   const { user } = useAuth();
 
   const [fav, setFav] = useState(false);
+  const [busyFav, setBusyFav] = useState(false);
   const [playlists, setPlaylists] = useState(null);
   const [showPicker, setShowPicker] = useState(false);
+  const [addMsg, setAddMsg] = useState('');
 
   const fallbackArt = track.youtubeId
     ? `https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`
     : '';
 
-  const [imgSrc, setImgSrc] = useState(
-    track.artworkUrl || fallbackArt || ''
-  );
+  const [imgSrc, setImgSrc] = useState(track.artworkUrl || fallbackArt || '');
 
   useEffect(() => {
     setImgSrc(track.artworkUrl || fallbackArt || '');
@@ -56,17 +56,23 @@ export default function TrackRow({
   }
 
   async function toggleFavorite() {
-    if (!user) return;
+    if (!user || busyFav) return;
+
+    setBusyFav(true);
+    const next = !fav;
+    setFav(next); // optimistic UI
+
     try {
-      if (fav) {
-        await api.delete(`/favorites/${track.audiusId}`);
-        setFav(false);
-      } else {
+      if (next) {
         await api.post('/favorites', track);
-        setFav(true);
+      } else {
+        await api.delete(`/favorites/${encodeURIComponent(track.audiusId)}`);
       }
     } catch (err) {
-      console.error(err);
+      console.error('Favorite failed:', err?.response?.data || err);
+      setFav(!next); // revert on failure
+    } finally {
+      setBusyFav(false);
     }
   }
 
@@ -76,21 +82,25 @@ export default function TrackRow({
       setShowPicker(false);
       return;
     }
+
     try {
       const { data } = await api.get('/playlists');
-      setPlaylists(data.data);
+      setPlaylists(data.data || []);
       setShowPicker(true);
     } catch (err) {
-      console.error(err);
+      console.error('Load playlists failed:', err?.response?.data || err);
     }
   }
 
-  async function addToPlaylist(playlistId) {
+  async function addToPlaylist(playlistId, playlistName) {
     try {
       await api.post(`/playlists/${playlistId}/tracks`, track);
       setShowPicker(false);
+      setAddMsg(`Added to ${playlistName}`);
+      setTimeout(() => setAddMsg(''), 2000);
     } catch (err) {
-      console.error(err);
+      console.error('Add to playlist failed:', err?.response?.data || err);
+      alert(err?.response?.data?.error || 'Could not add to playlist');
     }
   }
 
@@ -108,7 +118,11 @@ export default function TrackRow({
         )}
 
         <button className="row-play-btn" onClick={handlePlay} title="Play">
-          {isCurrent && isPlaying ? <IconPause size={16} /> : <IconPlay size={16} />}
+          {isCurrent && isPlaying ? (
+            <IconPause size={16} />
+          ) : (
+            <IconPlay size={16} />
+          )}
         </button>
       </div>
 
@@ -133,13 +147,17 @@ export default function TrackRow({
         <div className="track-artist">{track.artist}</div>
       </div>
 
+      {addMsg && <span className="added-toast">{addMsg}</span>}
+
       <span className="track-duration">{fmt(track.duration)}</span>
 
       {user && (
         <button
+          type="button"
           className={`icon-btn heart-btn ${fav ? 'liked' : ''}`}
           onClick={toggleFavorite}
-          title="Favorite"
+          disabled={busyFav}
+          title={fav ? 'Remove from favorites' : 'Add to favorites'}
         >
           <IconHeart size={18} filled={fav} />
         </button>
@@ -148,6 +166,7 @@ export default function TrackRow({
       {user && !onRemoved && (
         <div className="playlist-picker-wrap">
           <button
+            type="button"
             className="icon-btn plus-btn"
             onClick={openPlaylistPicker}
             title="Add to playlist"
@@ -159,7 +178,11 @@ export default function TrackRow({
             <div className="playlist-picker">
               {playlists && playlists.length > 0 ? (
                 playlists.map((p) => (
-                  <button key={p.id} onClick={() => addToPlaylist(p.id)}>
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addToPlaylist(p.id, p.name)}
+                  >
                     {p.name}
                   </button>
                 ))
@@ -173,6 +196,7 @@ export default function TrackRow({
 
       {onRemoved && (
         <button
+          type="button"
           className="icon-btn remove-btn"
           onClick={() => onRemoved(track)}
           title="Remove"

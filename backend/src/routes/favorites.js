@@ -25,11 +25,16 @@ router.post('/', async (req, res, next) => {
     try {
       track = await ensureTrack(req.body);
     } catch (err) {
-      return res.status(400).json({ error: 'Invalid track payload', details: err.issues || err.message });
+      return res.status(400).json({
+        error: 'Invalid track payload',
+        details: err.message,
+      });
     }
 
     const favorite = await prisma.favorite.upsert({
-      where: { userId_trackId: { userId: req.user.id, trackId: track.id } },
+      where: {
+        userId_trackId: { userId: req.user.id, trackId: track.id },
+      },
       update: {},
       create: { userId: req.user.id, trackId: track.id },
       include: { track: true },
@@ -43,7 +48,11 @@ router.post('/', async (req, res, next) => {
 
 router.delete('/:audiusId', async (req, res, next) => {
   try {
-    const track = await prisma.track.findUnique({ where: { audiusId: req.params.audiusId } });
+    const audiusId = req.params.audiusId;
+    const track = await prisma.track.findUnique({
+      where: { audiusId },
+    });
+
     if (!track) return res.json({ ok: true });
 
     await prisma.favorite.deleteMany({
