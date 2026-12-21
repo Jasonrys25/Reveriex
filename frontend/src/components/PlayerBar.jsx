@@ -74,6 +74,9 @@ export default function PlayerBar() {
     else el.pause();
   }, [currentTrack, isPlaying, isYouTube, audioRef, volume]);
 
+  // Hide the entire player bar until a song is actually chosen
+  if (!currentTrack) return null;
+
   async function handleLike() {
     if (!currentTrack) return;
     if (!user) {
@@ -99,6 +102,9 @@ export default function PlayerBar() {
     setVideoMode(isCenterVideo ? 'sidebar' : 'center');
   }
 
+  const pct =
+    duration > 0 ? Math.min(100, Math.max(0, (progress / duration) * 100)) : 0;
+
   return (
     <footer className="player-bar">
       <audio
@@ -116,44 +122,40 @@ export default function PlayerBar() {
       />
 
       <div className="player-left">
-        {currentTrack ? (
-          <>
-            {currentTrack.artworkUrl && (
-              <img
-                className={`player-art ${isPlaying ? 'playing-art' : ''}`}
-                src={currentTrack.artworkUrl}
-                alt={currentTrack.title}
-              />
-            )}
-
-            <div className="player-meta">
-              <div className="player-title-row">
-                {isPlaying && (
-                  <span className="mini-equalizer">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                )}
-                <div className="player-title">{currentTrack.title}</div>
-              </div>
-              <div className="player-artist">{currentTrack.artist}</div>
-            </div>
-
-            {user && (
-              <button
-                type="button"
-                className={`row-action-btn heart-btn ${liked ? 'liked' : ''}`}
-                onClick={handleLike}
-                title={liked ? 'Remove from Liked Songs' : 'Like song'}
-              >
-                <IconHeart size={16} filled={liked} />
-                <span>{liked ? 'Liked' : 'Like'}</span>
-              </button>
-            )}
-          </>
+        {currentTrack.artworkUrl ? (
+          <img
+            className={`player-art pixel-art ${isPlaying ? 'playing-art' : ''}`}
+            src={currentTrack.artworkUrl}
+            alt={currentTrack.title}
+          />
         ) : (
-          <span className="muted">Pick a track to start listening</span>
+          <div className="player-art placeholder pixel-art">♪</div>
+        )}
+
+        <div className="player-meta">
+          <div className="player-title-row">
+            {isPlaying && (
+              <span className="mini-equalizer" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+            <div className="player-title">{currentTrack.title}</div>
+          </div>
+          <div className="player-artist">{currentTrack.artist}</div>
+        </div>
+
+        {user && (
+          <button
+            type="button"
+            className={`row-action-btn heart-btn ${liked ? 'liked' : ''}`}
+            onClick={handleLike}
+            title={liked ? 'Remove from Liked Songs' : 'Like song'}
+          >
+            <IconHeart size={16} filled={liked} />
+            <span>{liked ? 'Liked' : 'Like'}</span>
+          </button>
         )}
       </div>
 
@@ -171,7 +173,6 @@ export default function PlayerBar() {
           <button
             className="ctrl-btn svg-btn"
             onClick={playPrev}
-            disabled={!currentTrack}
             title="Previous"
             aria-label="Previous"
           >
@@ -181,7 +182,6 @@ export default function PlayerBar() {
           <button
             className={`play-circle ${isPlaying ? 'playing' : ''}`}
             onClick={togglePlay}
-            disabled={!currentTrack}
             title={isPlaying ? 'Pause' : 'Play'}
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
@@ -191,7 +191,6 @@ export default function PlayerBar() {
           <button
             className="ctrl-btn svg-btn"
             onClick={playNext}
-            disabled={!currentTrack}
             title="Next"
             aria-label="Next"
           >
@@ -211,14 +210,17 @@ export default function PlayerBar() {
 
         <div className="progress-row">
           <span className="time">{fmt(progress)}</span>
-          <input
-            className="progress-slider"
-            type="range"
-            min={0}
-            max={duration || 0}
-            value={progress}
-            onChange={(e) => seek(Number(e.target.value))}
-          />
+          <div className="xp-slider-wrap">
+            <div className="xp-slider-fill" style={{ width: `${pct}%` }} />
+            <input
+              className="progress-slider xp-slider-input"
+              type="range"
+              min={0}
+              max={duration || 0}
+              value={progress}
+              onChange={(e) => seek(Number(e.target.value))}
+            />
+          </div>
           <span className="time">{fmt(duration)}</span>
         </div>
       </div>
@@ -243,7 +245,6 @@ export default function PlayerBar() {
           type="button"
           className={`lyrics-pill-btn ${lyricsFullscreen || lyricsOpen ? 'active' : ''}`}
           onClick={handleLyricsClick}
-          disabled={!currentTrack}
           title="Full screen lyrics"
           aria-label="Toggle Full Screen Lyrics"
         >

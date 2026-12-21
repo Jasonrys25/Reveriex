@@ -68,15 +68,28 @@ export default function Layout() {
   const isSidebarVideo = isYouTube && videoMode !== 'center';
 
   return (
-    <div className="spotify-shell">
+    <div className={`spotify-shell ${currentTrack ? 'has-track' : 'no-track'}`}>
+      {/* Animated pixel background blocks */}
+      <div className="pixel-bg-decor" aria-hidden="true">
+        <span className="px-block b1" />
+        <span className="px-block b2" />
+        <span className="px-block b3" />
+        <span className="px-block b4" />
+        <span className="px-block b5" />
+        <span className="px-block b6" />
+      </div>
+
       <div className="shell-main">
-        {/* Desktop Left Sidebar */}
+        {/* Left Sidebar */}
         <aside className="sidebar-left">
           <div className="sidebar-box brand-box">
             <div className="brand-badge">
               <img src="/logo.jpg?v=2" alt="Reverie" className="brand-logo" />
             </div>
-            <span className="brand-name">Reverie</span>
+            <div className="brand-text-wrap">
+              <span className="brand-name">REVERIE</span>
+              <span className="brand-sub">PIXEL MUSIC</span>
+            </div>
           </div>
 
           <div className="sidebar-box nav-box">
@@ -209,20 +222,19 @@ export default function Layout() {
           </div>
         </section>
 
-        {/* Desktop Right Sidebar */}
+        {/* Right Sidebar */}
         <aside className="sidebar-right">
           <div className="np-header">
             <span>{currentTrack ? 'Now Playing' : 'Based on your taste'}</span>
           </div>
 
-          {/* Spacer keeps right sidebar content below the fixed sidebar YouTube player */}
           {isSidebarVideo && <div className="yt-sidebar-spacer" />}
 
           {currentTrack ? (
             <div className="np-card">
               {currentTrack.artworkUrl && (!isYouTube || isCenterVideo) && (
                 <img
-                  className="np-art"
+                  className="np-art pixel-art"
                   src={currentTrack.artworkUrl}
                   alt={currentTrack.title}
                 />
@@ -267,19 +279,19 @@ export default function Layout() {
             </div>
           ) : (
             <div className="np-empty">
-              <div className="np-placeholder-art">
+              <div className="np-placeholder-art pixel-art">
                 <IconHeadphones size={44} />
               </div>
-              <h3>Start listening</h3>
+              <h3>Ready to play</h3>
               <p className="muted">
-                Play any track to see details and up-next queue here.
+                Choose a block from Trending, Search or a Playlist to start.
               </p>
             </div>
           )}
         </aside>
       </div>
 
-      {/* Persistent YouTube Player Host (never unmounts so audio/video never stops) */}
+      {/* Persistent YouTube Player Host */}
       <div
         className={`yt-host ${
           !isYouTube
