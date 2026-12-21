@@ -14,6 +14,7 @@ import {
   IconNext,
   IconShuffle,
   IconRepeat,
+  IconMaximize,
   IconMinimize,
   IconHeart,
 } from './Icons';
@@ -25,6 +26,76 @@ function fmt(sec) {
     .toString()
     .padStart(2, '0');
   return `${m}:${s}`;
+}
+
+function cleanLyricText(text) {
+  return String(text || '')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+/**
+ * Build karaoke word tokens with approximate start/end times between
+ * this line's timestamp and the next line's timestamp.
+ */
+function buildWordTokens(lineText, lineStart, nextLineStart, trackDuration) {
+  const cleaned = cleanLyricText(lineText);
+  if (!cleaned) return [];
+
+  const rawTokens = cleaned.split(/(\s+)/);
+  const words = rawTokens.filter((t) => t.trim().length > 0);
+  if (!words.length) return [];
+
+  // Estimate how long this line should take to sing
+  const estimated = Math.max(1.25, Math.min(7.5, cleaned.length * 0.125));
+
+  let lineEnd;
+  if (typeof nextLineStart === 'number' && nextLineStart > lineStart) {
+    const gap = nextLineStart - lineStart;
+    // Finish slightly before the next line begins
+    lineEnd = lineStart + Math.min(gap * 0.92, estimated);
+  } else if (trackDuration > lineStart) {
+    lineEnd = Math.min(trackDuration, lineStart + estimated);
+  } else {
+    lineEnd = lineStart + estimated;
+  }
+
+  if (lineEnd <= lineStart) lineEnd = lineStart + 0.8;
+  const totalDur = lineEnd - lineStart;
+
+  // If the line is a single long word, split by characters so karaoke flows
+  if (words.length === 1 && words[0].length > 5) {
+    const chars = Array.from(words[0]);
+    const totalWeight = chars.length || 1;
+    let cursor = lineStart;
+    return chars.map((ch) => {
+      const dur = totalDur / totalWeight;
+      const start = cursor;
+      const end = start + dur;
+      cursor = end;
+      return { text: ch, isSpace: false, start, end };
+    });
+  }
+
+  const totalWeight = words.reduce((sum, w) => sum + Math.max(1, w.length), 0) || 1;
+  let cursor = lineStart;
+  const tokens = [];
+
+  for (const part of rawTokens) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) {
+      tokens.push({ text: part, isSpace: true, start: cursor, end: cursor });
+    } else {
+      const weight = Math.max(1, part.length);
+      const dur = (weight / totalWeight) * totalDur;
+      const start = cursor;
+      const end = start + dur;
+      tokens.push({ text: part, isSpace: false, start, end });
+      cursor = end;
+    }
+  }
+
+  return tokens;
 }
 
 export default function LyricsPanel() {
@@ -61,7 +132,6 @@ export default function LyricsPanel() {
   const currentId = currentTrack?.audiusId || null;
   const cached = currentId ? cache[currentId] : null;
 
-  // Local safe toggle so it can never be undefined
   function toggleFullscreen() {
     setLyricsFullscreen(!lyricsFullscreen);
   }
@@ -120,7 +190,6 @@ export default function LyricsPanel() {
 
   const synced = cached?.synced || [];
 
-  // Adjusted progress for optional lyric offset (+0.5s / -0.5s)
   const adjustedProgress = Math.max(0, progress - lyricOffset);
 
   let activeIndex = -1;
@@ -137,23 +206,26 @@ export default function LyricsPanel() {
     activeLineRef.current.scrollIntoView({
       behavior: smooth ? 'smooth' : 'auto',
       block: 'center',
+      inline: 'center',
     });
   }
 
-  // Immediately jump to current lyric line when opening fullscreen or drawer
+  // Jump immediately to the currently sung line when opening/maximizing
   useEffect(() => {
     if (!lyricsOpen && !lyricsFullscreen) return;
 
-    const t1 = setTimeout(() => scrollToActive(false), 40);
-    const t2 = setTimeout(() => scrollToActive(true), 220);
+    const t1 = setTimeout(() => scrollToActive(false), 50);
+    const t2 = setTimeout(() => scrollToActive(true), 260);
+    const t3 = setTimeout(() => scrollToActive(true), 600);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
     };
   }, [lyricsFullscreen, lyricsOpen, currentId, synced.length]);
 
-  // Keep scrolling as the active line changes
+  // Follow active line as song progresses
   useEffect(() => {
     if (!lyricsOpen && !lyricsFullscreen) return;
     if (activeIndex < 0) return;
@@ -206,6 +278,59 @@ export default function LyricsPanel() {
     seek(targetTime);
   }
 
+  function renderKaraokeLine(line, idx) {
+    const nextLine = synced[idx + 1];
+    const nextTime = nextLine ? nextLine.time : null;
+    const tokens = buildWordTokens(
+      line.text,
+      line.time,
+      nextTime,
+      duration || currentTrack.duration || 0
+    );
+
+    // Determine which word is currently being sung
+    let currentWordIdx = -1;
+    if (tokens.length) {
+      for (let i = 0; i < tokens.length; i += 1) {
+        if (tokens[i].isSpace) continue;
+        if (adjustedProgress >= tokens[i].start) {
+          currentWordIdx = i;
+        }
+      }
+      // If progress is past the estimated end of the line, all words are sung
+      const lastWord = tokens[tokens.length - 1];
+      if (lastWord && adjustedProgress >= lastWord.end) {
+        currentWordIdx = tokens.length;
+      }
+    }
+
+    return tokens.map((tok, tIdx) => {
+      if (tok.isSpace) {
+        return <span key={tIdx}>{tok.text}</span>;
+      }
+
+      let state = 'upcoming';
+      if (currentWordIdx >= tokens.length || adjustedProgress >= tok.end) {
+        state = 'sung';
+      } else if (tIdx === currentWordIdx) {
+        state = 'current';
+      } else if (adjustedProgress >= tok.start) {
+        state = 'current';
+      }
+
+      return (
+        <span
+          key={tIdx}
+          className={`karaoke-word ${state} ${
+            lyricsFullscreen ? 'fs-karaoke-word' : ''
+          }`}
+        >
+          {tok.text}
+        </span>
+      );
+    });
+  }
+
   const renderLyricsContent = () => {
     if (loading && !cached) {
       return (
@@ -243,19 +368,26 @@ export default function LyricsPanel() {
       }
 
       if (synced.length > 0) {
-        return synced.map((line, idx) => (
-          <p
-            key={idx}
-            ref={idx === activeIndex ? activeLineRef : null}
-            className={`lyric-line ${idx === activeIndex ? 'active' : ''} ${
-              lyricsFullscreen ? 'fullscreen-line' : ''
-            }`}
-            onClick={() => handleSeekLine(line.time)}
-            title="Jump to this timestamp"
-          >
-            {line.text}
-          </p>
-        ));
+        return synced.map((line, idx) => {
+          const isActive = idx === activeIndex;
+          return (
+            <p
+              key={idx}
+              ref={isActive ? activeLineRef : null}
+              className={`lyric-line ${isActive ? 'active' : ''} ${
+                lyricsFullscreen ? 'fullscreen-line' : ''
+              } ${isActive ? 'karaoke-active-line' : ''}`}
+              onClick={() => handleSeekLine(line.time)}
+              title="Jump to this timestamp"
+            >
+              {isActive ? (
+                renderKaraokeLine(line, idx)
+              ) : (
+                cleanLyricText(line.text)
+              )}
+            </p>
+          );
+        });
       }
 
       if (cached.plain) {
@@ -325,14 +457,16 @@ export default function LyricsPanel() {
         <div className="lyrics-fs-overlay" />
 
         <header className="lyrics-fs-topbar">
-          <button
-            type="button"
-            className="lyrics-fs-icon-btn"
-            onClick={() => setLyricsFullscreen(false)}
-            title="Back (Esc)"
-          >
-            <IconArrowLeft size={24} />
-          </button>
+          <div className="lyrics-fs-top-left">
+            <button
+              type="button"
+              className="lyrics-fs-icon-btn"
+              onClick={() => setLyricsFullscreen(false)}
+              title="Back (Esc)"
+            >
+              <IconArrowLeft size={24} />
+            </button>
+          </div>
 
           <div className="lyrics-fs-track-pill">
             {artwork && <img src={artwork} alt={currentTrack.title} />}
@@ -482,7 +616,7 @@ export default function LyricsPanel() {
               onClick={toggleFullscreen}
               title="Full screen lyrics"
             >
-              <IconMinimize size={15} />
+              <IconMaximize size={15} />
             </button>
             <button
               type="button"
