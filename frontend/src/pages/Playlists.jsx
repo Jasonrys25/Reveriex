@@ -1,19 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
-import { IconFolder, IconPlus, IconTrash, IconMusic } from '../components/Icons';
+import {
+  IconFolder,
+  IconPlus,
+  IconTrash,
+  IconMusic,
+} from '../components/Icons';
+import { SkeletonPlaylistsGrid } from '../components/Skeleton';
 
 export default function Playlists() {
   const [playlists, setPlaylists] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
 
   function load() {
+    setLoading(true);
     api
       .get('/playlists')
-      .then(({ data }) => setPlaylists(Array.isArray(data?.data) ? data.data : []))
-      .catch(() => {});
+      .then(({ data }) =>
+        setPlaylists(Array.isArray(data?.data) ? data.data : [])
+      )
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }
 
   useEffect(() => {
@@ -72,31 +83,33 @@ export default function Playlists() {
 
       {error && <p className="error">{error}</p>}
 
-      <div className="playlist-grid">
-        {playlists.map((p) => (
-          <div key={p.id} className="playlist-card">
-            <Link to={`/playlists/${p.id}`}>
-              <div className="playlist-card-icon">
-                <IconMusic size={22} />
-              </div>
-              <h3>{p.name}</h3>
-              <p className="muted">{p._count?.items ?? 0} tracks</p>
-            </Link>
-            <button
-              type="button"
-              className="danger icon-pill"
-              onClick={() => remove(p.id)}
-            >
-              <IconTrash size={15} />
-              <span>Delete</span>
-            </button>
-          </div>
-        ))}
-
-        {!playlists.length && (
-          <p className="muted">No playlists yet. Create your first one above.</p>
-        )}
-      </div>
+      {loading ? (
+        <SkeletonPlaylistsGrid count={6} />
+      ) : playlists.length === 0 ? (
+        <p className="muted">No playlists yet. Create your first one above.</p>
+      ) : (
+        <div className="playlist-grid">
+          {playlists.map((p) => (
+            <div key={p.id} className="playlist-card">
+              <Link to={`/playlists/${p.id}`}>
+                <div className="playlist-card-icon">
+                  <IconMusic size={22} />
+                </div>
+                <h3>{p.name}</h3>
+                <p className="muted">{p._count?.items ?? 0} tracks</p>
+              </Link>
+              <button
+                type="button"
+                className="danger icon-pill"
+                onClick={() => remove(p.id)}
+              >
+                <IconTrash size={15} />
+                <span>Delete</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

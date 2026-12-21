@@ -11,6 +11,7 @@ import {
   IconHeadphones,
   IconMic,
 } from '../components/Icons';
+import { SkeletonTrackRow, SkeletonMixRow } from '../components/Skeleton';
 
 const MIX_COLORS = ['#1ed760', '#539df5', '#ffa42b', '#f3727f', '#a3ff66'];
 
@@ -196,19 +197,12 @@ export default function Discover() {
 
         <button
           className="quick-card"
-          onClick={() =>
-            mixes.length &&
-            playTrack(mixes[0].tracks[0], mixes[0].tracks, 'daily mix')
-          }
+          onClick={() => navigate('/search?tab=users')}
         >
           <div className="quick-art">
-            {mixes[0]?.cover ? (
-              <img src={mixes[0].cover} alt="" />
-            ) : (
-              <IconHeadphones size={24} />
-            )}
+            <IconHeadphones size={24} />
           </div>
-          <span className="quick-label">Daily Mix 01</span>
+          <span className="quick-label">Find People</span>
         </button>
       </div>
 
@@ -224,97 +218,95 @@ export default function Discover() {
         ))}
       </div>
 
-      {loading ? (
-        <div className="skeleton-list">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="skeleton-row" />
-          ))}
+      <div className="section-block">
+        <div className="section-head">
+          <h2 className="heading-with-icon">
+            <IconFlame size={20} />
+            <span>Trending in {regionLabel}</span>
+          </h2>
         </div>
-      ) : (
-        <>
-          <div className="section-block">
-            <div className="section-head">
-              <h2 className="heading-with-icon">
-                <IconFlame size={20} />
-                <span>Trending in {regionLabel}</span>
-              </h2>
-            </div>
 
-            <div className="track-list">
-              {filteredTracks.map((t, idx) => (
-                <TrackRow
-                  key={t.audiusId || t.youtubeId || idx}
-                  index={idx + 1}
-                  track={t}
-                  queue={filteredTracks}
-                  contextQuery={`trending music ${region}`}
-                />
-              ))}
+        {loading ? (
+          <SkeletonTrackRow count={7} />
+        ) : (
+          <div className="track-list">
+            {filteredTracks.map((t, idx) => (
+              <TrackRow
+                key={t.audiusId || t.youtubeId || idx}
+                index={idx + 1}
+                track={t}
+                queue={filteredTracks}
+                contextQuery={`trending music ${region}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {(loading || mixes.length > 0) && (
+        <div className="section-block">
+          <div className="section-head">
+            <div>
+              <div className="section-eyebrow">Made For You</div>
+              <h2>{user ? `@${user.username}'s Daily Mixes` : 'Daily Mixes'}</h2>
             </div>
           </div>
 
-          {mixes.length > 0 && (
-            <div className="section-block">
-              <div className="section-head">
-                <div>
-                  <div className="section-eyebrow">Made For You</div>
-                  <h2>{user ? `@${user.username}'s Daily Mixes` : 'Daily Mixes'}</h2>
-                </div>
-              </div>
+          {loading ? (
+            <SkeletonMixRow count={5} />
+          ) : (
+            <div className="mix-row">
+              {mixes.map((mix) => (
+                <div
+                  key={mix.id}
+                  className="mix-card"
+                  onClick={() =>
+                    playTrack(
+                      mix.tracks[0],
+                      mix.tracks,
+                      `trending mix ${mix.number}`
+                    )
+                  }
+                >
+                  <div className="mix-cover-wrap">
+                    {mix.cover ? (
+                      <img
+                        src={mix.cover}
+                        alt={`Daily Mix ${mix.number}`}
+                        className="mix-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : null}
 
-              <div className="mix-row">
-                {mixes.map((mix) => (
-                  <div
-                    key={mix.id}
-                    className="mix-card"
-                    onClick={() =>
-                      playTrack(
-                        mix.tracks[0],
-                        mix.tracks,
-                        `trending mix ${mix.number}`
-                      )
-                    }
-                  >
-                    <div className="mix-cover-wrap">
-                      {mix.cover ? (
-                        <img
-                          src={mix.cover}
-                          alt={`Daily Mix ${mix.number}`}
-                          className="mix-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      ) : null}
-
-                      <div className="mix-cover-fallback">
-                        <IconMusic size={32} />
-                      </div>
-
-                      <span
-                        className="mix-badge"
-                        style={{ background: mix.color, color: '#000' }}
-                      >
-                        Daily Mix {mix.number}
-                      </span>
-
-                      <span className="mix-play-btn" title="Play mix">
-                        <IconPlay size={18} />
-                      </span>
+                    <div className="mix-cover-fallback">
+                      <IconMusic size={32} />
                     </div>
 
-                    <div className="mix-card-body">
-                      <div className="mix-title">Daily Mix {mix.number}</div>
-                      <div className="mix-sub">
-                        {mix.subtitle || 'Top picks for you'}
-                      </div>
+                    <span
+                      className="mix-badge"
+                      style={{ background: mix.color, color: '#000' }}
+                    >
+                      Daily Mix {mix.number}
+                    </span>
+
+                    <span className="mix-play-btn" title="Play mix">
+                      <IconPlay size={18} />
+                    </span>
+                  </div>
+
+                  <div className="mix-card-body">
+                    <div className="mix-title">Daily Mix {mix.number}</div>
+                    <div className="mix-sub">
+                      {mix.subtitle || 'Top picks for you'}
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

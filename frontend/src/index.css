@@ -3683,3 +3683,169 @@ input[type='range'] {
 .auth-form button[type='submit']:disabled {
   opacity: 0.5;
 }
+
+/* ================= SKELETON LOADERS ================= */
+@keyframes skeletonWave {
+  0% { background-position: -450px 0; }
+  100% { background-position: 450px 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #1c1c1c 0%,
+    #2a2a2a 40%,
+    #1c1c1c 80%
+  );
+  background-size: 900px 100%;
+  animation: skeletonWave 1.35s infinite linear;
+  border-radius: 6px;
+}
+
+.skeleton-track-row {
+  pointer-events: none;
+}
+.skeleton-index {
+  width: 18px;
+  height: 14px;
+  border-radius: 4px;
+}
+.skeleton-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.skeleton-track-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.skeleton-actions {
+  display: flex;
+  gap: 8px;
+}
+.skeleton-pill {
+  width: 68px;
+  height: 28px;
+  border-radius: 999px;
+}
+
+.skeleton-card {
+  pointer-events: none;
+}
+.skeleton-card-thumb {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.skeleton-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.skeleton-follow-btn {
+  width: 100%;
+  height: 34px;
+  border-radius: 999px;
+}
+.skeleton-playlist-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+}
+.skeleton-profile-hero {
+  pointer-events: none;
+}
+.skeleton-profile-avatar {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ================= SEARCH TYPE TABS (MUSIC / PEOPLE) ================= */
+.search-type-tabs {
+  display: inline-flex;
+  gap: 6px;
+  background: var(--bg-inset);
+  padding: 4px;
+  border-radius: var(--radius-full);
+  margin-bottom: 16px;
+}
+
+.search-type-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  color: var(--text-subdued);
+  font-weight: 700;
+  font-size: 0.84rem;
+  padding: 8px 16px;
+  border-radius: var(--radius-full);
+}
+
+.search-type-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.search-type-tab.active {
+  background: var(--text-base);
+  color: #000;
+}
+
+/* People dedicated search bar */
+.people-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-inset);
+  border-radius: var(--radius-full);
+  padding: 0 14px;
+  height: 44px;
+  max-width: 480px;
+  margin-bottom: 18px;
+  border: 1px solid transparent;
+}
+
+.people-search-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(30, 215, 96, 0.18);
+}
+
+.people-search-bar input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 0.92rem;
+}
+
+/* User avatar in search dropdown */
+.search-popup-thumb.user-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.search-popup-thumb.user-thumb img {
+  border-radius: 50%;
+}
+
+@media (max-width: 820px) {
+  .people-search-bar {
+    max-width: 100%;
+  }
+  .skeleton-actions {
+    display: none;
+  }
+}

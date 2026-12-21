@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
-import { IconSearch, IconPlay, IconMusic, IconClose } from './Icons';
+import { IconSearch, IconPlay, IconMusic, IconClose, IconUsers } from './Icons';
 
 function fmt(sec) {
   const m = Math.floor((sec || 0) / 60);
@@ -27,9 +27,12 @@ export default function SearchBar() {
 
   const isSearchPage = location.pathname === '/search';
   const urlQuery = isSearchPage ? searchParams.get('q') || '' : '';
+  const tabParam = isSearchPage ? searchParams.get('tab') || 'music' : 'music';
+  const isUsersMode = tabParam === 'users';
 
   const [term, setTerm] = useState(urlQuery);
   const [results, setResults] = useState([]);
+  const [userResults, setUserResults] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -56,12 +59,16 @@ export default function SearchBar() {
 
     if (!q) {
       setResults([]);
+      setUserResults([]);
       setLoading(false);
       setOpen(false);
 
       if (isSearchPage && urlQuery) {
         lastSentUrlQuery.current = '';
-        navigate('/search', { replace: true });
+        const next = new URLSearchParams(searchParams);
+        next.delete('q');
+        const qs = next.toString();
+        navigate(qs ? `/search?${qs}` : '/search', { replace: true });
       }
       return;
     }
@@ -71,25 +78,38 @@ export default function SearchBar() {
 
     const timer = setTimeout(async () => {
       try {
-        const { data } = await api.get(
-          `/tracks/youtube/search?q=${encodeURIComponent(q)}&limit=8`
-        );
-        setResults(Array.isArray(data?.data) ? data.data : []);
+        if (isUsersMode) {
+          const { data } = await api.get(
+            `/users/search?q=${encodeURIComponent(q)}`
+          );
+          setUserResults(Array.isArray(data?.data) ? data.data : []);
+          setResults([]);
+        } else {
+          const { data } = await api.get(
+            `/tracks/youtube/search?q=${encodeURIComponent(q)}&limit=8`
+          );
+          setResults(Array.isArray(data?.data) ? data.data : []);
+          setUserResults([]);
+        }
       } catch (_) {
         setResults([]);
+        setUserResults([]);
       } finally {
         setLoading(false);
       }
-    }, 900);
+    }, 400);
 
     if (isSearchPage && q !== urlQuery) {
       lastSentUrlQuery.current = q;
-      navigate(`/search?q=${encodeURIComponent(q)}`, { replace: true });
+      const next = new URLSearchParams(searchParams);
+      next.set('q', q);
+      if (isUsersMode) next.set('tab', 'users');
+      navigate(`/search?${next.toString()}`, { replace: true });
     }
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [term, isSearchPage]);
+  }, [term, isSearchPage, isUsersMode]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -100,7 +120,10 @@ export default function SearchBar() {
       return;
     }
     lastSentUrlQuery.current = q;
-    navigate(`/search?q=${encodeURIComponent(q)}`);
+    const next = new URLSearchParams();
+    next.set('q', q);
+    if (isUsersMode) next.set('tab', 'users');
+    navigate(`/search?${next.toString()}`);
     setOpen(false);
   }
 
@@ -114,7 +137,10 @@ export default function SearchBar() {
     const q = term.trim();
     if (!q) return;
     lastSentUrlQuery.current = q;
-    navigate(`/search?q=${encodeURIComponent(q)}`);
+    const next = new URLSearchParams();
+    next.set('q', q);
+    if (isUsersMode) next.set('tab', 'users');
+    navigate(`/search?${next.toString()}`);
     setOpen(false);
   }
 
@@ -122,14 +148,18 @@ export default function SearchBar() {
     <div className="searchbar-wrap" ref={wrapRef}>
       <form className="search-pill" onSubmit={handleSubmit}>
         <span className="search-icon">
-          <IconSearch size={18} />
+          {isUsersMode ? <IconUsers size={18} /> : <IconSearch size={18} />}
         </span>
         <input
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           onFocus={() => term.trim() && setOpen(true)}
-          placeholder="What do you want to play?"
-          aria-label="Search music or videos"
+          placeholder={
+            isUsersMode
+              ? 'Search users by username...'
+              : 'What do you want to play?'
+          }
+          aria-label={isUsersMode ? 'Search users' : 'Search music or videos'}
         />
         {term && (
           <button
@@ -138,6 +168,7 @@ export default function SearchBar() {
             onClick={() => {
               setTerm('');
               setResults([]);
+              setUserResults([]);
               setOpen(false);
             }}
             title="Clear search"
@@ -152,17 +183,67 @@ export default function SearchBar() {
           {loading && (
             <div className="search-popup-state">
               <span className="spinner" />
-              <span>Searching...</span>
+              <span>{isUsersMode ? 'Searching users...' : 'Searching...'}</span>
             </div>
           )}
 
-          {!loading && results.length === 0 && (
+          {!loading && isUsersMode && userResults.length === 0 && (
+            <div className="search-popup-state muted">
+              No users found for “{term}”
+            </div>
+          )}
+
+          {!loading && !isUsersMode && results.length === 0 && (
             <div className="search-popup-state muted">
               No music or videos found for “{term}”
             </div>
           )}
 
-          {!loading && results.length > 0 && (
+          {!loading && isUsersMode && userResults.length > 0 && (
+            <>
+              <div className="search-popup-list">
+                {userResults.map((u) => {
+                  const initials = (u.username || '?').slice(0, 2).toUpperCase();
+                  return (
+                    <div
+                      key={u.id}
+                      className="search-popup-item"
+                      onClick={() => {
+                        setOpen(false);
+                        navigate(`/profile/${u.username}`);
+                      }}
+                    >
+                      <div className="search-popup-thumb user-thumb">
+                        {u.avatarUrl ? (
+                          <img src={u.avatarUrl} alt={u.username} />
+                        ) : (
+                          <span>{initials}</span>
+                        )}
+                      </div>
+                      <div className="search-popup-info">
+                        <div className="search-popup-title">
+                          @{u.username}
+                        </div>
+                        <div className="search-popup-artist">
+                          {u.bio || 'Reverie user'}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                className="search-popup-seeall"
+                onClick={seeAll}
+              >
+                See all user results for “{term}”
+              </button>
+            </>
+          )}
+
+          {!loading && !isUsersMode && results.length > 0 && (
             <>
               <div className="search-popup-list">
                 {results.map((t, idx) => {
@@ -194,7 +275,11 @@ export default function SearchBar() {
                 })}
               </div>
 
-              <button type="button" className="search-popup-seeall" onClick={seeAll}>
+              <button
+                type="button"
+                className="search-popup-seeall"
+                onClick={seeAll}
+              >
                 See all results for “{term}”
               </button>
             </>

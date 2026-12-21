@@ -10,7 +10,9 @@ import {
   IconMusic,
   IconArrowLeft,
   IconFolder,
+  IconUsers,
 } from '../components/Icons';
+import { SkeletonProfile } from '../components/Skeleton';
 
 function fileToCompressedDataUrl(file, maxSize = 240) {
   return new Promise((resolve, reject) => {
@@ -185,7 +187,7 @@ export default function Profile() {
     }
   }
 
-  if (loading) return <p className="muted">Loading profile...</p>;
+  if (loading) return <SkeletonProfile />;
   if (error) return <p className="error">{error}</p>;
   if (!profile) return null;
 
@@ -243,15 +245,26 @@ export default function Profile() {
 
           {isOwn && (
             <div className="avatar-upload-panel">
-              <button
-                type="button"
-                className="row-action-btn"
-                onClick={() => fileRef.current?.click()}
-                disabled={saving}
-              >
-                <IconCamera size={16} />
-                <span>{saving ? 'Uploading...' : 'Upload Profile Picture'}</span>
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="row-action-btn"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={saving}
+                >
+                  <IconCamera size={16} />
+                  <span>{saving ? 'Uploading...' : 'Upload Profile Picture'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="row-action-btn"
+                  onClick={() => navigate('/people')}
+                >
+                  <IconUsers size={16} />
+                  <span>Search Users</span>
+                </button>
+              </div>
 
               <form onSubmit={onAvatarUrlSubmit} className="avatar-url-form">
                 <input
@@ -270,7 +283,10 @@ export default function Profile() {
 
           {!editingBio ? (
             <p className="profile-bio">
-              {profile.bio || (isOwn ? 'Add a bio to tell friends about your music taste.' : 'No bio yet.')}
+              {profile.bio ||
+                (isOwn
+                  ? 'Add a bio to tell friends about your music taste.'
+                  : 'No bio yet.')}
               {isOwn && (
                 <button
                   type="button"
@@ -428,7 +444,9 @@ export default function Profile() {
                       </div>
                       <div>
                         <div className="people-name">@{u.username}</div>
-                        <div className="people-bio">{u.bio || 'Reverie listener'}</div>
+                        <div className="people-bio">
+                          {u.bio || 'Reverie listener'}
+                        </div>
                       </div>
                     </Link>
                   ))}

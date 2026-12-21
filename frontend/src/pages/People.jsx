@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/client';
-import { IconSearch, IconUserPlus, IconUserCheck } from '../components/Icons';
+import {
+  IconSearch,
+  IconUserPlus,
+  IconUserCheck,
+  IconUsers,
+  IconClose,
+} from '../components/Icons';
+import { SkeletonUserCards } from '../components/Skeleton';
 
 function Avatar({ user, size = 48 }) {
   const initials = (user?.username || '?').slice(0, 2).toUpperCase();
   return (
-    <div
-      className="people-avatar"
-      style={{ width: size, height: size }}
-    >
+    <div className="people-avatar" style={{ width: size, height: size }}>
       {user?.avatarUrl ? (
         <img src={user.avatarUrl} alt={user.username} />
       ) : (
@@ -20,20 +24,25 @@ function Avatar({ user, size = 48 }) {
 }
 
 export default function People() {
+  const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState('');
 
   async function load(query = '') {
     setLoading(true);
+    setError('');
     try {
-      const endpoint = query.trim()
-        ? `/users/search?q=${encodeURIComponent(query.trim())}`
+      const trimmed = query.trim();
+      const endpoint = trimmed
+        ? `/users/search?q=${encodeURIComponent(trimmed)}`
         : '/users/suggestions';
       const { data } = await api.get(endpoint);
       setUsers(Array.isArray(data?.data) ? data.data : []);
-    } catch (_) {
+    } catch (err) {
+      setError(err?.response?.data?.error || 'Could not load users');
       setUsers([]);
     } finally {
       setLoading(false);
@@ -42,6 +51,7 @@ export default function People() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -64,7 +74,17 @@ export default function People() {
       setUsers((prev) =>
         prev.map((item) =>
           item.id === u.id
-            ? { ...item, isFollowing: !item.isFollowing }
+            ? {
+                ...item,
+                isFollowing: !item.isFollowing,
+                followersCount:
+                  typeof item.followersCount === 'number'
+                    ? Math.max(
+                        0,
+                        item.followersCount + (item.isFollowing ? -1 : 1)
+                      )
+                    : item.followersCount,
+              }
             : item
         )
       );
@@ -77,27 +97,58 @@ export default function People() {
 
   return (
     <section className="people-page">
-      <h1>Find People</h1>
+      <div className="section-head">
+        <h1 className="heading-with-icon">
+          <IconUsers size={24} />
+          <span>Search Users</span>
+        </h1>
+        <button
+          type="button"
+          className="row-action-btn"
+          onClick={() => navigate('/profile')}
+        >
+          My Profile
+        </button>
+      </div>
 
-      <div className="playlist-create-form">
-        <span className="search-icon-wrap">
+      <div className="people-search-bar">
+        <span className="search-icon">
           <IconSearch size={18} />
         </span>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search usernames..."
+          placeholder="Search users by username (e.g. ssonja)..."
+          aria-label="Search users"
         />
+        {q && (
+          <button
+            type="button"
+            className="search-clear-btn"
+            onClick={() => setQ('')}
+            title="Clear search"
+          >
+            <IconClose size={16} />
+          </button>
+        )}
       </div>
 
+      {error && <p className="error">{error}</p>}
+
       {loading ? (
-        <div className="skeleton-list">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="skeleton-row" />
-          ))}
-        </div>
+        <SkeletonUserCards count={6} />
       ) : users.length === 0 ? (
-        <p className="muted">No users found.</p>
+        <div className="np-empty">
+          <div className="np-placeholder-art">
+            <IconUsers size={40} />
+          </div>
+          <h3>No users found</h3>
+          <p className="muted">
+            {q.trim()
+              ? `No user with username matching “${q.trim()}”`
+              : 'No other users registered yet.'}
+          </p>
+        </div>
       ) : (
         <div className="people-grid">
           {users.map((u) => (

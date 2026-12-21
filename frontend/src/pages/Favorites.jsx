@@ -3,6 +3,7 @@ import { useFavorites } from '../context/FavoritesContext';
 import { usePlayer } from '../context/PlayerContext';
 import TrackRow from '../components/TrackRow';
 import { IconHeart, IconPlay } from '../components/Icons';
+import { SkeletonTrackRow } from '../components/Skeleton';
 
 export default function Favorites() {
   const { favorites, loading, toggleFavorite } = useFavorites();
@@ -54,11 +55,7 @@ export default function Favorites() {
       </div>
 
       {loading && favorites.length === 0 ? (
-        <div className="skeleton-list">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="skeleton-row" />
-          ))}
-        </div>
+        <SkeletonTrackRow count={6} />
       ) : tracks.length === 0 ? (
         <div className="np-empty">
           <div className="np-placeholder-art">
