@@ -10,6 +10,7 @@ const historyRouter = require('./routes/history');
 const adminRouter = require('./routes/admin');
 const lyricsRouter = require('./routes/lyrics');
 const usersRouter = require('./routes/users');
+const youtubeRouter = require('./routes/youtube');
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use('/api/history', historyRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/lyrics', lyricsRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/youtube', youtubeRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

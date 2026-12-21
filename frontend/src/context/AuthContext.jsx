@@ -32,10 +32,29 @@ export function AuthProvider({ children }) {
   }
 
   async function register(email, username, password) {
-    const { data } = await api.post('/auth/register', { email, username, password });
+    const { data } = await api.post('/auth/register', {
+      email,
+      username,
+      password,
+    });
     localStorage.setItem('token', data.token);
     setUser(data.user);
     return data.user;
+  }
+
+  async function loginWithGoogle(accessToken) {
+    const { data } = await api.post('/auth/google', { accessToken });
+    localStorage.setItem('token', data.token);
+    setUser(data.user);
+    return data.user;
+  }
+
+  async function importYoutubePlaylists(accessToken) {
+    const { data } = await api.post('/youtube/import-playlists', {
+      accessToken,
+    });
+    window.dispatchEvent(new Event('playlists-updated'));
+    return data?.data || { playlists: [], totalTracks: 0 };
   }
 
   function logout() {
@@ -43,8 +62,23 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  function updateUser(patch) {
+    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        loginWithGoogle,
+        importYoutubePlaylists,
+        logout,
+        updateUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
