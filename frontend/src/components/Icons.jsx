@@ -247,3 +247,21 @@ export const IconGoogle = ({ size = 18 }) => (
     />
   </svg>
 );
+
+export const IconMore = ({ size = 18 }) => (
+  <svg fill="currentColor" width={size} height={size} viewBox="0 0 24 24">
+    <path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+  </svg>
+);
+
+export const IconArrowUp = ({ size = 16 }) => (
+  <svg fill="currentColor" width={size} height={size} viewBox="0 0 24 24">
+    <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
+  </svg>
+);
+
+export const IconArrowDown = ({ size = 16 }) => (
+  <svg fill="currentColor" width={size} height={size} viewBox="0 0 24 24">
+    <path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z" />
+  </svg>
+);

@@ -21,6 +21,9 @@ import {
   IconUsers,
   IconClose,
   IconVideo,
+  IconArrowUp,
+  IconArrowDown,
+  IconTrash,
 } from './Icons';
 
 const TICKER_ITEMS = [
@@ -34,6 +37,14 @@ const TICKER_ITEMS = [
   'NO SLEEP // JUST BASS',
 ];
 
+function artOf(t) {
+  if (!t) return '';
+  return (
+    t.artworkUrl ||
+    (t.youtubeId ? `https://i.ytimg.com/vi/${t.youtubeId}/hqdefault.jpg` : '')
+  );
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const {
@@ -42,6 +53,9 @@ export default function Layout() {
     index,
     videoMode,
     setVideoMode,
+    playFromQueue,
+    removeFromQueue,
+    moveQueueItem,
   } = usePlayer();
   const navigate = useNavigate();
 
@@ -79,7 +93,6 @@ export default function Layout() {
     navigate('/auth');
   }
 
-  const upNext = queue.slice(index + 1, index + 6);
   const isYouTube = currentTrack?.source === 'youtube';
   const isCenterVideo = isYouTube && videoMode === 'center';
 
@@ -252,18 +265,17 @@ export default function Layout() {
         </main>
       </div>
 
-      {/* SLIDE-OUT DECK (NOW PLAYING / QUEUE) */}
+      {/* SLIDE-OUT DECK (NOW PLAYING + FULL QUEUE MANAGEMENT) */}
       {deckOpen && (
-        <div
-          className="deck-backdrop"
-          onClick={() => setDeckOpen(false)}
-        />
+        <div className="deck-backdrop" onClick={() => setDeckOpen(false)} />
       )}
 
       <aside className={`deck-drawer ${deckOpen ? 'open' : ''}`}>
         <div className="deck-header">
           <div>
-            <div className="deck-eyebrow">NOW SPINNING // DECK</div>
+            <div className="deck-eyebrow">
+              NOW SPINNING // DECK {queue.length > 0 ? `(${queue.length})` : ''}
+            </div>
             <div className="deck-title">
               {currentTrack ? currentTrack.title : 'No Track Loaded'}
             </div>
@@ -307,17 +319,75 @@ export default function Layout() {
               </button>
             )}
 
-            {upNext.length > 0 && (
-              <div className="deck-queue">
-                <div className="queue-label">UP NEXT // QUEUE</div>
-                {upNext.map((t) => (
-                  <div key={t.audiusId || t.youtubeId} className="queue-item">
-                    <span className="q-title">{t.title}</span>
-                    <span className="q-artist">{t.artist}</span>
-                  </div>
-                ))}
+            <div className="deck-queue-full">
+              <div className="queue-label">
+                QUEUE // {queue.length} TRACKS
               </div>
-            )}
+
+              {queue.map((t, i) => {
+                const thumb = artOf(t);
+                return (
+                  <div
+                    key={`${t.audiusId}-${i}`}
+                    className={`queue-row ${i === index ? 'current' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="queue-row-main"
+                      onClick={() => playFromQueue(i)}
+                      title="Jump to this track"
+                    >
+                      {thumb ? (
+                        <img
+                          className="queue-thumb"
+                          src={thumb}
+                          alt={t.title}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="queue-thumb">♪</div>
+                      )}
+
+                      <div className="queue-row-info">
+                        <span className="q-title">{t.title}</span>
+                        <span className="q-artist">{t.artist}</span>
+                      </div>
+                    </button>
+
+                    <div className="queue-row-controls">
+                      <button
+                        type="button"
+                        className="queue-move-btn"
+                        disabled={i === 0}
+                        onClick={() => moveQueueItem(i, i - 1)}
+                        title="Move up"
+                      >
+                        <IconArrowUp size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="queue-move-btn"
+                        disabled={i === queue.length - 1}
+                        onClick={() => moveQueueItem(i, i + 1)}
+                        title="Move down"
+                      >
+                        <IconArrowDown size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="queue-remove-btn"
+                        onClick={() => removeFromQueue(i)}
+                        title="Remove from queue"
+                      >
+                        <IconTrash size={13} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         ) : (
           <div className="deck-empty">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
@@ -11,6 +11,9 @@ import {
   IconPlus,
   IconClose,
   IconMusic,
+  IconMore,
+  IconNext,
+  IconSearch,
 } from './Icons';
 
 function fmt(sec) {
@@ -28,16 +31,26 @@ export default function TrackRow({
   onRemoved,
   contextQuery = '',
 }) {
-  const { playTrack, currentTrack, isPlaying, togglePlay } = usePlayer();
+  const {
+    playTrack,
+    currentTrack,
+    isPlaying,
+    togglePlay,
+    addToQueue,
+  } = usePlayer();
   const { user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
   const navigate = useNavigate();
 
   const [playlists, setPlaylists] = useState([]);
   const [showPicker, setShowPicker] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState('');
+
+  const pickerWrapRef = useRef(null);
+  const moreWrapRef = useRef(null);
 
   const fallbackArt = track.youtubeId
     ? `https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`
@@ -48,6 +61,19 @@ export default function TrackRow({
   useEffect(() => {
     setImgSrc(track.artworkUrl || fallbackArt || '');
   }, [track.audiusId, track.artworkUrl, fallbackArt]);
+
+  useEffect(() => {
+    function onDown(e) {
+      if (pickerWrapRef.current && !pickerWrapRef.current.contains(e.target)) {
+        setShowPicker(false);
+      }
+      if (moreWrapRef.current && !moreWrapRef.current.contains(e.target)) {
+        setShowMore(false);
+      }
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, []);
 
   const isCurrent = currentTrack?.audiusId === track.audiusId;
   const liked = isFavorite(track.audiusId);
@@ -71,7 +97,6 @@ export default function TrackRow({
       return;
     }
     try {
-      // FavoritesContext updates state optimistically before await
       const nowLiked = await toggleFavorite(track);
       showToast(nowLiked ? 'Liked' : 'Unliked');
     } catch (err) {
@@ -84,6 +109,7 @@ export default function TrackRow({
       navigate('/auth');
       return;
     }
+    setShowMore(false);
     if (showPicker) {
       setShowPicker(false);
       return;
@@ -130,6 +156,20 @@ export default function TrackRow({
     }
   }
 
+  function queueAction(position) {
+    const res = addToQueue(track, position);
+    if (res?.started) {
+      showToast(position === 'next' ? 'Playing next' : 'Added to queue');
+    } else if (res?.duplicate) {
+      showToast('Already in queue');
+    } else if (position === 'next') {
+      showToast('Playing next');
+    } else {
+      showToast('Added to queue');
+    }
+    setShowMore(false);
+  }
+
   return (
     <div className={`track-row ${isCurrent ? 'active' : ''}`}>
       <div className="track-index">
@@ -154,7 +194,7 @@ export default function TrackRow({
 
       {imgSrc ? (
         <img
-          className={`track-art ${isCurrent && isPlaying ? 'spin-soft' : ''}`}
+          className="track-art"
           src={imgSrc}
           alt={track.title}
           onError={() => {
@@ -191,7 +231,7 @@ export default function TrackRow({
         )}
 
         {user && !onRemoved && (
-          <div className="playlist-picker-wrap">
+          <div className="playlist-picker-wrap" ref={pickerWrapRef}>
             <button
               type="button"
               className="row-action-btn"
@@ -232,6 +272,48 @@ export default function TrackRow({
             )}
           </div>
         )}
+
+        {/* Play Next / Add to Queue menu — available even when logged out */}
+        <div className="more-menu-wrap" ref={moreWrapRef}>
+          <button
+            type="button"
+            className="icon-btn more-btn"
+            onClick={() => {
+              setShowMore((v) => !v);
+              setShowPicker(false);
+            }}
+            title="More options"
+          >
+            <IconMore size={18} />
+          </button>
+
+          {showMore && (
+            <div className="more-menu">
+              <button type="button" onClick={() => queueAction('next')}>
+                <IconNext size={15} />
+                <span>Play Next</span>
+              </button>
+              <button type="button" onClick={() => queueAction('end')}>
+                <IconPlus size={15} />
+                <span>Add to Queue</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMore(false);
+                  navigate(
+                    `/search?q=${encodeURIComponent(
+                      track.artist || track.title || ''
+                    )}`
+                  );
+                }}
+              >
+                <IconSearch size={15} />
+                <span>Find Artist</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {onRemoved && (
           <button

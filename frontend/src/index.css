@@ -2968,3 +2968,214 @@ button.danger:hover {
     height: 36px;
   }
 }
+
+
+/* ================= QUEUE MANAGEMENT & MORE MENU ================= */
+.icon-btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 4px;
+  color: var(--silver-light);
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+}
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  transform: none;
+  color: var(--yellow);
+}
+
+.more-menu-wrap {
+  position: relative;
+}
+
+.more-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.more-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background: #1e222b;
+  border: 2px solid #000;
+  border-top: 3px solid var(--yellow);
+  box-shadow: 5px 5px 0 #000;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 190px;
+  z-index: 45;
+}
+
+.more-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  background: transparent;
+  border: 2px solid transparent;
+  box-shadow: none;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+  color: #fff;
+  border-radius: 0;
+}
+.more-menu button:hover {
+  background: #2b303d;
+  border-color: var(--yellow);
+  transform: none;
+  box-shadow: none;
+  color: var(--yellow);
+}
+
+/* Deck drawer sizing */
+.deck-drawer {
+  width: 360px;
+  right: -390px;
+}
+.deck-drawer.open {
+  right: 8px;
+}
+.reverie-shell.no-track .deck-drawer {
+  bottom: 8px;
+}
+
+/* Full queue management inside deck */
+.deck-queue-full {
+  margin-top: 14px;
+  border-top: 2px dashed var(--silver-dark);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px solid transparent;
+}
+.queue-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.queue-row.current {
+  border-color: var(--yellow);
+  background: rgba(250, 204, 21, 0.12);
+}
+
+.queue-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 2px;
+  text-align: left;
+  color: inherit;
+  border-radius: 0;
+}
+.queue-row-main:hover {
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.queue-thumb {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  border: 2px solid #000;
+  flex-shrink: 0;
+  background: #12141a;
+  display: grid;
+  place-items: center;
+  color: var(--yellow);
+}
+
+.queue-row-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.queue-row-info .q-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.queue-row-info .q-artist {
+  font-size: 0.72rem;
+  color: var(--silver);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-row-controls {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.queue-move-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #2a2f3b;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  color: var(--silver-light);
+  border-radius: 4px;
+}
+.queue-move-btn:hover:not(:disabled) {
+  background: var(--yellow);
+  color: #000;
+}
+.queue-move-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.queue-remove-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #3a2222;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  color: #fca5a5;
+  border-radius: 4px;
+}
+.queue-remove-btn:hover {
+  background: #b91c1c;
+  color: #fff;
+}
+
+@media (max-width: 860px) {
+  .deck-drawer {
+    right: 0 !important;
+    width: 100%;
+    height: 72dvh;
+  }
+  .more-menu {
+    right: -4px;
+  }
+}
