@@ -42,11 +42,19 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
-  async function loginWithGoogle(accessToken) {
-    const { data } = await api.post('/auth/google', { accessToken });
+  async function loginWithGoogle(accessToken, expiresIn = 3600) {
+    const { data } = await api.post('/auth/google', {
+      accessToken,
+      expiresIn,
+    });
     localStorage.setItem('token', data.token);
     setUser(data.user);
     return data.user;
+  }
+
+  async function connectYoutube(accessToken, expiresIn = 3600) {
+    await api.post('/youtube/connect', { accessToken, expiresIn });
+    setUser((prev) => (prev ? { ...prev, youtubeTokenValid: true } : prev));
   }
 
   async function importYoutubePlaylists(accessToken) {
@@ -74,6 +82,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         loginWithGoogle,
+        connectYoutube,
         importYoutubePlaylists,
         logout,
         updateUser,

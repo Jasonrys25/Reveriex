@@ -18,7 +18,6 @@ function truncate(str, len = 22) {
   return `${s.slice(0, len - 1)}…`;
 }
 
-// Compute embeddings for tracks that don't have one yet
 async function syncTrackEmbeddings({ limit = 150 } = {}) {
   const missing = await prisma.track.findMany({
     where: { embedding: { is: null } },
@@ -47,7 +46,6 @@ async function syncTrackEmbeddings({ limit = 150 } = {}) {
   return rows.length;
 }
 
-// Build item-to-item co-occurrence neighbors from real user interactions
 async function rebuildNeighborsIfStale({
   force = false,
   maxAgeMs = NEIGHBOR_MAX_AGE_MS,
@@ -83,7 +81,7 @@ async function rebuildNeighborsIfStale({
     }),
   ]);
 
-  const userMap = new Map(); // userId -> Map(trackId -> weight)
+  const userMap = new Map();
 
   function addInteraction(userId, trackId, weight) {
     if (!userId || !trackId) return;
@@ -101,8 +99,8 @@ async function rebuildNeighborsIfStale({
     addInteraction(p.playlist?.userId, p.trackId, 1.5);
   }
 
-  const pairCounts = new Map(); // "a|b" -> count
-  const popCounts = new Map(); // trackId -> unique user count
+  const pairCounts = new Map();
+  const popCounts = new Map();
 
   for (const m of userMap.values()) {
     const entries = [...m.entries()]
@@ -125,7 +123,7 @@ async function rebuildNeighborsIfStale({
     }
   }
 
-  const topMap = new Map(); // trackId -> [{ neighborId, score }]
+  const topMap = new Map();
 
   function pushNeighbor(trackId, neighborId, score) {
     let list = topMap.get(trackId);
@@ -199,7 +197,6 @@ async function getRecommendationsForUser(
   userId,
   { limit = 16, refresh = false, extraSeedAudiusIds = [] } = {}
 ) {
-  // 1. Return cached recommendations if fresh
   if (!refresh) {
     const cached = await prisma.userRecommendation.findUnique({
       where: { userId },
@@ -213,11 +210,9 @@ async function getRecommendationsForUser(
     }
   }
 
-  // 2. Keep embeddings + co-occurrence fresh
   await syncTrackEmbeddings({ limit: 150 }).catch(() => {});
   await rebuildNeighborsIfStale().catch(() => {});
 
-  // 3. Gather user's taste signals
   const extraIds = (extraSeedAudiusIds || []).filter(Boolean);
 
   const [favorites, history, playlistItems, extraTracks] = await Promise.all([
@@ -248,7 +243,7 @@ async function getRecommendationsForUser(
       : Promise.resolve([]),
   ]);
 
-  const signalMap = new Map(); // trackId -> { weight, track }
+  const signalMap = new Map();
 
   function addSignal(track, weight) {
     if (!track || !track.embedding || !Array.isArray(track.embedding.vector)) {
@@ -274,7 +269,6 @@ async function getRecommendationsForUser(
     };
   }
 
-  // 4. User taste vector + top mood + top artist
   const userVec = new Array(DIM).fill(0);
   const moodWeights = new Map();
   const artistWeights = new Map();
@@ -317,7 +311,6 @@ async function getRecommendationsForUser(
     }
   }
 
-  // 5. Top seed tracks + their co-occurrence neighbors
   const topSeeds = [...signalMap.entries()]
     .sort((a, b) => b[1].weight - a[1].weight)
     .slice(0, 6)
@@ -347,7 +340,6 @@ async function getRecommendationsForUser(
     if (v > maxNeighbor) maxNeighbor = v;
   }
 
-  // 6. Global popularity (play counts)
   const popRows = await prisma.playHistory.groupBy({
     by: ['trackId'],
     _count: { trackId: true },
@@ -361,10 +353,8 @@ async function getRecommendationsForUser(
   let maxPop = 1;
   for (const v of popMap.values()) if (v > maxPop) maxPop = v;
 
-  // 7. Candidate pool
   const excludedIds = new Set();
 
-  // Exclude recent plays (last 15 unique) and favorites so recommendations feel fresh
   const recentIds = [];
   for (const h of history) {
     if (h.trackId && !recentIds.includes(h.trackId)) {
@@ -412,7 +402,6 @@ async function getRecommendationsForUser(
     };
   }
 
-  // 8. Score candidates
   const scored = [];
   for (const t of merged.values()) {
     const vec = t.embedding.vector;
@@ -449,7 +438,6 @@ async function getRecommendationsForUser(
 
   scored.sort((a, b) => b.score - a.score);
 
-  // Prefer fresh tracks, then fall back if not enough
   const fresh = scored.filter((s) => !s.excluded);
   const rest = scored.filter((s) => s.excluded);
   const ordered = [...fresh, ...rest];
@@ -461,7 +449,7 @@ async function getRecommendationsForUser(
     if (picked.length >= limit) break;
     const artist = item.track.artist || '';
     const count = artistCount.get(artist) || 0;
-    if (count >= 2) continue; // diversify artists
+    if (count >= 2) continue;
     artistCount.set(artist, count + 1);
     picked.push(item);
   }

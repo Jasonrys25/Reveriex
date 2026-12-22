@@ -78,7 +78,7 @@ export default function Auth() {
       setGoogleStatus('Signing in with Google...');
 
       try {
-        await loginWithGoogle(accessToken);
+        await loginWithGoogle(accessToken, tokenResponse.expires_in);
 
         setGoogleStatus('Importing your YouTube Music playlists...');
         try {

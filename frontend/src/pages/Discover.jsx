@@ -89,10 +89,20 @@ export default function Discover() {
         );
         await loadPersonalized(true);
       } catch (err) {
-        alert(err?.response?.data?.error || 'Could not connect YouTube');
+        console.error('Connect YouTube failed:', err?.response || err);
+        const status = err?.response?.status;
+        const data = err?.response?.data;
+        const msg =
+          (data && typeof data === 'object' && (data.error || data.message)) ||
+          (typeof data === 'string' && data) ||
+          err.message ||
+          'Could not connect YouTube';
+        alert(`Connect YouTube failed (${status || 'network'}): ${msg}`);
       }
     },
-    onError: () => {},
+    onError: (error) => {
+      alert(`Google login failed: ${error?.error || 'cancelled'}`);
+    },
   });
 
   useEffect(() => {
@@ -164,7 +174,6 @@ export default function Discover() {
 
   return (
     <div className="discover-page">
-      {/* HERO STREET POSTER */}
       <div className="trending-hero">
         <div className="hero-tape" aria-hidden="true" />
         <div className="hero-left">
@@ -188,7 +197,6 @@ export default function Discover() {
         )}
       </div>
 
-      {/* FILTER + REGION */}
       <div className="filter-pills">
         {['All', 'Music', 'Following', 'Podcasts', 'Audiobooks'].map((p) => (
           <button
@@ -216,7 +224,6 @@ export default function Discover() {
         </select>
       </div>
 
-      {/* STICKER QUICK TILES */}
       <div className="quick-grid">
         <button
           className="quick-card"
@@ -278,7 +285,6 @@ export default function Discover() {
         </button>
       </div>
 
-      {/* STREET GENRE TAGS */}
       <div className="chip-row">
         {GENRE_CHIPS.map((chip) => (
           <button
@@ -291,7 +297,6 @@ export default function Discover() {
         ))}
       </div>
 
-      {/* PERSONALIZED + ML SECTION */}
       {user && (
         <div className="personalized-section">
           {personalLoading ? (
@@ -380,7 +385,6 @@ export default function Discover() {
         </div>
       )}
 
-      {/* TRENDING TRACKLIST */}
       <div className="section-block">
         <div className="section-head">
           <h2 className="heading-with-icon">
@@ -406,7 +410,6 @@ export default function Discover() {
         )}
       </div>
 
-      {/* FLYER MIX TAPES */}
       {(loading || mixes.length > 0) && (
         <div className="section-block">
           <div className="section-head">

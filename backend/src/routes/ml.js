@@ -8,7 +8,6 @@ const {
 const router = Router();
 router.use(authRequired);
 
-// GET /api/ml/recommendations?limit=16&refresh=1
 router.get('/recommendations', async (req, res, next) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 16, 30);
@@ -23,7 +22,6 @@ router.get('/recommendations', async (req, res, next) => {
   }
 });
 
-// POST /api/ml/rebuild  — recompute embeddings, co-occurrence and clear rec cache
 router.post('/rebuild', async (req, res, next) => {
   try {
     const data = await rebuildML({ force: true });

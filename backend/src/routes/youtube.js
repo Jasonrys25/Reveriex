@@ -104,7 +104,6 @@ async function verifyGoogleToken(accessToken) {
   return { tokenInfo, info };
 }
 
-// POST /api/youtube/connect  { accessToken, expiresIn }
 router.post('/connect', async (req, res, next) => {
   try {
     const accessToken = String(req.body?.accessToken || '').trim();
@@ -141,7 +140,6 @@ router.post('/connect', async (req, res, next) => {
   }
 });
 
-// GET /api/youtube/personalized?refresh=1
 router.get('/personalized', async (req, res, next) => {
   try {
     const refresh = req.query.refresh === '1';
@@ -161,7 +159,6 @@ router.get('/personalized', async (req, res, next) => {
       new Date(dbUser.googleTokenExpiresAt) > new Date()
     );
 
-    // 1) YouTube Liked Videos (1 quota unit)
     let ytLiked = [];
     let youtubeError = '';
 
@@ -191,7 +188,6 @@ router.get('/personalized', async (req, res, next) => {
       }
     }
 
-    // 2) Reverie DB signals
     const [favorites, history] = await Promise.all([
       prisma.favorite.findMany({
         where: { userId: dbUser.id },
@@ -230,7 +226,6 @@ router.get('/personalized', async (req, res, next) => {
     }
     const likedPreview = likedCombined.slice(0, 16);
 
-    // 3) Seed for "Because you liked ..." (YouTube related fallback)
     let seed = likedCombined[0] || recentlyPlayed[0] || null;
 
     if (!seed) {
@@ -262,7 +257,6 @@ router.get('/personalized', async (req, res, next) => {
       } catch (_) {}
     }
 
-    // 4) Machine Learning recommendations (local, zero YouTube quota)
     let ml = null;
     try {
       ml = await getRecommendationsForUser(dbUser.id, {
@@ -292,7 +286,6 @@ router.get('/personalized', async (req, res, next) => {
   }
 });
 
-// POST /api/youtube/import-playlists  { accessToken }
 router.post('/import-playlists', async (req, res, next) => {
   try {
     const accessToken = String(req.body?.accessToken || '').trim();

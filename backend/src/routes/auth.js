@@ -5,6 +5,7 @@ const axios = require('axios');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
 const { authRequired } = require('../middleware/auth');
+const feedCache = require('../lib/feedCache');
 
 const router = Router();
 
@@ -41,6 +42,12 @@ function signToken(user) {
 }
 
 function publicUser(user) {
+  const tokenValid = !!(
+    user.googleAccessToken &&
+    user.googleTokenExpiresAt &&
+    new Date(user.googleTokenExpiresAt) > new Date()
+  );
+
   return {
     id: user.id,
     email: user.email,
@@ -50,11 +57,11 @@ function publicUser(user) {
     bio: user.bio || '',
     hasPassword: !!user.password,
     googleConnected: !!user.googleId,
+    youtubeTokenValid: tokenValid,
     createdAt: user.createdAt,
   };
 }
 
-// POST /api/auth/register
 router.post('/register', async (req, res, next) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
@@ -91,7 +98,6 @@ router.post('/register', async (req, res, next) => {
   }
 });
 
-// POST /api/auth/login
 router.post('/login', async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
@@ -137,10 +143,11 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-// POST /api/auth/google  { accessToken }
 router.post('/google', async (req, res, next) => {
   try {
     const accessToken = String(req.body?.accessToken || '').trim();
+    const expiresIn = Number(req.body?.expiresIn) || 3600;
+
     if (!accessToken) {
       return res.status(400).json({ error: 'Missing Google access token' });
     }
@@ -184,22 +191,25 @@ router.post('/google', async (req, res, next) => {
       return res.status(401).json({ error: 'Google account is missing email' });
     }
 
+    const expiryDate = new Date(Date.now() + expiresIn * 1000);
+
     let user = await prisma.user.findFirst({
       where: { OR: [{ googleId: sub }, { email }] },
     });
 
     if (user) {
-      const updates = {};
+      const updates = {
+        googleAccessToken: accessToken,
+        googleTokenExpiresAt: expiryDate,
+      };
       if (!user.googleId) updates.googleId = sub;
       if (!user.avatarUrl && info.picture) updates.avatarUrl = info.picture;
       if (isAdminEmail(email) && user.role !== 'ADMIN') updates.role = 'ADMIN';
 
-      if (Object.keys(updates).length > 0) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: updates,
-        });
-      }
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: updates,
+      });
     } else {
       const rawBase = (info.given_name || info.name || email.split('@')[0] || 'user')
         .toLowerCase()
@@ -222,9 +232,13 @@ router.post('/google', async (req, res, next) => {
           googleId: sub,
           avatarUrl: info.picture || null,
           role: isAdminEmail(email) ? 'ADMIN' : 'USER',
+          googleAccessToken: accessToken,
+          googleTokenExpiresAt: expiryDate,
         },
       });
     }
+
+    feedCache.remove(user.id);
 
     const token = signToken(user);
     res.json({ token, user: publicUser(user) });
@@ -233,7 +247,6 @@ router.post('/google', async (req, res, next) => {
   }
 });
 
-// GET /api/auth/me
 router.get('/me', authRequired, async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
