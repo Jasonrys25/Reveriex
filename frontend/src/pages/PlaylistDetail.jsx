@@ -2,19 +2,26 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
+import ShareButton from '../components/ShareButton';
 import { IconPlay, IconMusic } from '../components/Icons';
 import { usePlayer } from '../context/PlayerContext';
+import { useToast } from '../components/ToastContext';
+import { SkeletonTrackRow } from '../components/Skeleton';
 
 export default function PlaylistDetail() {
   const { id } = useParams();
   const { playTrack } = usePlayer();
+  const { toast } = useToast();
   const [playlist, setPlaylist] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   function load() {
+    setLoading(true);
     api
       .get(`/playlists/${id}`)
       .then(({ data }) => setPlaylist(data.data))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }
 
   useEffect(() => {
@@ -22,10 +29,32 @@ export default function PlaylistDetail() {
   }, [id]);
 
   async function removeTrack(track) {
-    await api.delete(
-      `/playlists/${id}/tracks/${encodeURIComponent(track.audiusId)}`
+    const prev = playlist;
+    setPlaylist((p) =>
+      p
+        ? {
+            ...p,
+            items: p.items.filter((i) => i.track?.audiusId !== track.audiusId),
+          }
+        : p
     );
-    load();
+    try {
+      await api.delete(
+        `/playlists/${id}/tracks/${encodeURIComponent(track.audiusId)}`
+      );
+      toast('Removed from playlist', 'success');
+    } catch (err) {
+      setPlaylist(prev);
+      toast(err?.response?.data?.error || 'Could not remove track', 'error');
+    }
+  }
+
+  if (loading && !playlist) {
+    return (
+      <section>
+        <SkeletonTrackRow count={6} />
+      </section>
+    );
   }
 
   if (!playlist) return <p className="muted">Loading...</p>;
@@ -51,15 +80,22 @@ export default function PlaylistDetail() {
           )}
         </div>
 
-        {tracks.length > 0 && (
-          <button
-            className="hero-play-btn"
-            onClick={() => playTrack(tracks[0], tracks, playlist.name)}
-          >
-            <IconPlay size={18} />
-            <span>Play All</span>
-          </button>
-        )}
+        <div className="section-head-actions">
+          <ShareButton
+            title={playlist.name}
+            text={`Listen to "${playlist.name}" on Reverie`}
+            url={`${window.location.origin}/playlists/${id}`}
+          />
+          {tracks.length > 0 && (
+            <button
+              className="hero-play-btn"
+              onClick={() => playTrack(tracks[0], tracks, playlist.name)}
+            >
+              <IconPlay size={18} />
+              <span>Play All</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {!tracks.length ? (

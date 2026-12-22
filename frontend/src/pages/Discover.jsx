@@ -6,6 +6,7 @@ import TrackRow from '../components/TrackRow';
 import TrackCardRow from '../components/TrackCardRow';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
+import { useToast } from '../components/ToastContext';
 import {
   IconFlame,
   IconPlay,
@@ -42,9 +43,28 @@ function artOf(track) {
   );
 }
 
+function readLocalCache(key, maxAgeMs) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || Date.now() - parsed.ts > maxAgeMs) return null;
+    return parsed.data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeLocalCache(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch (_) {}
+}
+
 export default function Discover() {
   const { user, connectYoutube } = useAuth();
   const { playTrack } = usePlayer();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   const [tracks, setTracks] = useState([]);
@@ -60,12 +80,21 @@ export default function Discover() {
       setPersonal(null);
       return;
     }
-    setPersonalLoading(true);
+
+    const cacheKey = `reverie:personal:v2:${user.id}`;
+    if (!refresh) {
+      const cached = readLocalCache(cacheKey, 10 * 60 * 1000);
+      if (cached) setPersonal(cached);
+    }
+
+    setPersonalLoading(!personal);
     try {
       const { data } = await api.get(
         `/youtube/personalized${refresh ? '?refresh=1' : ''}`
       );
-      setPersonal(data?.data || null);
+      const payload = data?.data || null;
+      setPersonal(payload);
+      if (payload) writeLocalCache(cacheKey, payload);
     } catch (_) {
       if (!personal) setPersonal(null);
     } finally {
@@ -88,6 +117,7 @@ export default function Discover() {
           tokenResponse.expires_in
         );
         await loadPersonalized(true);
+        toast('YouTube connected!', 'success');
       } catch (err) {
         console.error('Connect YouTube failed:', err?.response || err);
         const status = err?.response?.status;
@@ -97,23 +127,45 @@ export default function Discover() {
           (typeof data === 'string' && data) ||
           err.message ||
           'Could not connect YouTube';
-        alert(`Connect YouTube failed (${status || 'network'}): ${msg}`);
+        toast(`Connect failed (${status || 'network'}): ${msg}`, 'error', 4000);
       }
     },
     onError: (error) => {
-      alert(`Google login failed: ${error?.error || 'cancelled'}`);
+      toast(`Google login failed: ${error?.error || 'cancelled'}`, 'error');
     },
   });
 
   useEffect(() => {
-    setLoading(true);
-    setTracks([]);
+    let cancelled = false;
+    const cacheKey = `reverie:trending:v2:${region}`;
+    const cached = readLocalCache(cacheKey, 24 * 60 * 60 * 1000);
+
+    if (cached && Array.isArray(cached) && cached.length) {
+      setTracks(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+      setTracks([]);
+    }
 
     api
       .get(`/tracks/youtube/trending?region=${region}&limit=40`)
-      .then(({ data }) => setTracks(Array.isArray(data?.data) ? data.data : []))
-      .catch(() => setTracks([]))
-      .finally(() => setLoading(false));
+      .then(({ data }) => {
+        if (cancelled) return;
+        const list = Array.isArray(data?.data) ? data.data : [];
+        setTracks(list);
+        writeLocalCache(cacheKey, list);
+      })
+      .catch(() => {
+        if (!cancelled && !cached) setTracks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [region]);
 
   const mixes = useMemo(() => {
@@ -299,7 +351,7 @@ export default function Discover() {
 
       {user && (
         <div className="personalized-section">
-          {personalLoading ? (
+          {personalLoading && !personal ? (
             <TrackCardRow
               eyebrow="PERSONALIZED"
               title="LOADING YOUR PICKS..."
@@ -393,7 +445,7 @@ export default function Discover() {
           </h2>
         </div>
 
-        {loading ? (
+        {loading && !tracks.length ? (
           <SkeletonTrackRow count={7} />
         ) : (
           <div className="track-list">
@@ -421,7 +473,7 @@ export default function Discover() {
             </div>
           </div>
 
-          {loading ? (
+          {loading && !tracks.length ? (
             <SkeletonMixRow count={5} />
           ) : (
             <div className="mix-row">

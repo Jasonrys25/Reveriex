@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { useToast } from './ToastContext';
 import {
   IconShuffle,
   IconPrev,
@@ -55,6 +56,7 @@ export default function PlayerBar() {
 
   const { user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   const isYouTube = currentTrack?.source === 'youtube';
@@ -75,7 +77,6 @@ export default function PlayerBar() {
     else el.pause();
   }, [currentTrack, isPlaying, isYouTube, audioRef, volume]);
 
-  // Hide player bar entirely until a song is chosen
   if (!currentTrack) return null;
 
   async function handleLike() {
@@ -87,7 +88,7 @@ export default function PlayerBar() {
     try {
       await toggleFavorite(currentTrack);
     } catch (err) {
-      alert(err?.response?.data?.error || err.message || 'Could not update favorite');
+      toast(err?.response?.data?.error || err.message || 'Could not update favorite', 'error');
     }
   }
 

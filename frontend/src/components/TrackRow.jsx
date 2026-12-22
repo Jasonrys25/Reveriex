@@ -4,6 +4,7 @@ import api from '../api/client';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { useToast } from './ToastContext';
 import {
   IconPlay,
   IconPause,
@@ -40,6 +41,7 @@ export default function TrackRow({
   } = usePlayer();
   const { user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   const [playlists, setPlaylists] = useState([]);
@@ -78,7 +80,7 @@ export default function TrackRow({
   const isCurrent = currentTrack?.audiusId === track.audiusId;
   const liked = isFavorite(track.audiusId);
 
-  function showToast(text) {
+  function showLocalToast(text) {
     setMsg(text);
     setTimeout(() => setMsg(''), 1800);
   }
@@ -98,9 +100,9 @@ export default function TrackRow({
     }
     try {
       const nowLiked = await toggleFavorite(track);
-      showToast(nowLiked ? 'Liked' : 'Unliked');
+      showLocalToast(nowLiked ? 'Liked' : 'Unliked');
     } catch (err) {
-      alert(err?.response?.data?.error || err.message || 'Could not update favorite');
+      toast(err?.response?.data?.error || err.message || 'Could not update favorite', 'error');
     }
   }
 
@@ -119,7 +121,7 @@ export default function TrackRow({
       setPlaylists(Array.isArray(data?.data) ? data.data : []);
       setShowPicker(true);
     } catch (err) {
-      alert(err?.response?.data?.error || 'Could not load playlists');
+      toast(err?.response?.data?.error || 'Could not load playlists', 'error');
     }
   }
 
@@ -128,9 +130,9 @@ export default function TrackRow({
       await api.post(`/playlists/${playlistId}/tracks`, track);
       setShowPicker(false);
       window.dispatchEvent(new Event('playlists-updated'));
-      showToast(`Added to ${playlistName}`);
+      showLocalToast(`Added to ${playlistName}`);
     } catch (err) {
-      alert(err?.response?.data?.error || 'Could not add to playlist');
+      toast(err?.response?.data?.error || 'Could not add to playlist', 'error');
     }
   }
 
@@ -148,9 +150,9 @@ export default function TrackRow({
       setNewPlaylistName('');
       setShowPicker(false);
       window.dispatchEvent(new Event('playlists-updated'));
-      showToast(`Added to "${playlist.name}"`);
+      showLocalToast(`Added to "${playlist.name}"`);
     } catch (err) {
-      alert(err?.response?.data?.error || 'Could not create playlist');
+      toast(err?.response?.data?.error || 'Could not create playlist', 'error');
     } finally {
       setCreating(false);
     }
@@ -159,13 +161,13 @@ export default function TrackRow({
   function queueAction(position) {
     const res = addToQueue(track, position);
     if (res?.started) {
-      showToast(position === 'next' ? 'Playing next' : 'Added to queue');
+      showLocalToast(position === 'next' ? 'Playing next' : 'Added to queue');
     } else if (res?.duplicate) {
-      showToast('Already in queue');
+      showLocalToast('Already in queue');
     } else if (position === 'next') {
-      showToast('Playing next');
+      showLocalToast('Playing next');
     } else {
-      showToast('Added to queue');
+      showLocalToast('Added to queue');
     }
     setShowMore(false);
   }
@@ -273,7 +275,6 @@ export default function TrackRow({
           </div>
         )}
 
-        {/* Play Next / Add to Queue menu — available even when logged out */}
         <div className="more-menu-wrap" ref={moreWrapRef}>
           <button
             type="button"

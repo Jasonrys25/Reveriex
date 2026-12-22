@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../components/ToastContext';
+import ShareButton from '../components/ShareButton';
 import {
   IconCamera,
   IconEdit,
@@ -39,6 +41,7 @@ function fileToCompressedDataUrl(file, maxSize = 240) {
 export default function Profile() {
   const { username: routeUsername } = useParams();
   const { user: me, updateUser } = useAuth();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   const targetUsername = routeUsername || me?.username;
@@ -106,9 +109,10 @@ export default function Profile() {
       updateUser({ avatarUrl: updatedUrl });
       setProfile((prev) => (prev ? { ...prev, avatarUrl: updatedUrl } : prev));
       setAvatarMsg('Profile picture updated!');
+      toast('Profile picture updated', 'success');
       setTimeout(() => setAvatarMsg(''), 3000);
     } catch (err) {
-      alert(err?.response?.data?.error || err.message || 'Could not update photo');
+      toast(err?.response?.data?.error || err.message || 'Could not update photo', 'error');
     } finally {
       setSaving(false);
     }
@@ -121,7 +125,7 @@ export default function Profile() {
       const dataUrl = await fileToCompressedDataUrl(file, 240);
       await saveAvatarUrl(dataUrl);
     } catch (err) {
-      alert(err.message || 'Could not process image');
+      toast(err.message || 'Could not process image', 'error');
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -143,8 +147,9 @@ export default function Profile() {
       updateUser({ bio: data.user.bio });
       setProfile((prev) => (prev ? { ...prev, bio: data.user.bio } : prev));
       setEditingBio(false);
+      toast('Bio saved', 'success');
     } catch (err) {
-      alert(err?.response?.data?.error || 'Could not save bio');
+      toast(err?.response?.data?.error || 'Could not save bio', 'error');
     } finally {
       setSaving(false);
     }
@@ -152,19 +157,26 @@ export default function Profile() {
 
   async function toggleFollow() {
     if (!profile || profile.isSelf || followBusy) return;
+
+    const nextFollowing = !isFollowing;
+    const prevFollowers = followersCount;
+
     setFollowBusy(true);
+    setIsFollowing(nextFollowing);
+    setFollowersCount((c) => Math.max(0, c + (nextFollowing ? 1 : -1)));
+
     try {
-      if (isFollowing) {
-        await api.delete(`/users/${encodeURIComponent(profile.username)}/follow`);
-        setIsFollowing(false);
-        setFollowersCount((c) => Math.max(0, c - 1));
-      } else {
+      if (nextFollowing) {
         await api.post(`/users/${encodeURIComponent(profile.username)}/follow`);
-        setIsFollowing(true);
-        setFollowersCount((c) => c + 1);
+        toast(`Following @${profile.username}`, 'success');
+      } else {
+        await api.delete(`/users/${encodeURIComponent(profile.username)}/follow`);
+        toast(`Unfollowed @${profile.username}`, 'info');
       }
     } catch (err) {
-      alert(err?.response?.data?.error || 'Could not follow');
+      setIsFollowing(!nextFollowing);
+      setFollowersCount(prevFollowers);
+      toast(err?.response?.data?.error || 'Could not follow', 'error');
     } finally {
       setFollowBusy(false);
     }
@@ -338,26 +350,34 @@ export default function Profile() {
             </button>
           </div>
 
-          {!isOwn && (
-            <button
-              type="button"
-              className={`follow-btn ${isFollowing ? 'following' : ''}`}
-              disabled={followBusy}
-              onClick={toggleFollow}
-            >
-              {isFollowing ? (
-                <>
-                  <IconUserCheck size={18} />
-                  <span>Following</span>
-                </>
-              ) : (
-                <>
-                  <IconUserPlus size={18} />
-                  <span>Follow</span>
-                </>
-              )}
-            </button>
-          )}
+          <div className="profile-actions-row">
+            <ShareButton
+              title={`@${profile.username} on Reverie`}
+              text={`Check out @${profile.username}'s music wall on Reverie`}
+              url={`${window.location.origin}/profile/${profile.username}`}
+            />
+
+            {!isOwn && (
+              <button
+                type="button"
+                className={`follow-btn ${isFollowing ? 'following' : ''}`}
+                disabled={followBusy}
+                onClick={toggleFollow}
+              >
+                {isFollowing ? (
+                  <>
+                    <IconUserCheck size={18} />
+                    <span>Following</span>
+                  </>
+                ) : (
+                  <>
+                    <IconUserPlus size={18} />
+                    <span>Follow</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

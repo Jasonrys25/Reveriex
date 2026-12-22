@@ -7,6 +7,7 @@ import YouTubePlayer from './YouTubePlayer';
 import LyricsPanel from './LyricsPanel';
 import SearchBar from './SearchBar';
 import api from '../api/client';
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import {
   IconHome,
   IconSearch,
@@ -62,6 +63,8 @@ export default function Layout() {
   const [playlists, setPlaylists] = useState([]);
   const [deckOpen, setDeckOpen] = useState(false);
 
+  useKeyboardShortcuts();
+
   useEffect(() => {
     if (!user) {
       setPlaylists([]);
@@ -84,8 +87,13 @@ export default function Layout() {
 
   useEffect(() => {
     const toggleDeck = () => setDeckOpen((v) => !v);
+    const closeDeck = () => setDeckOpen(false);
     window.addEventListener('toggle-deck', toggleDeck);
-    return () => window.removeEventListener('toggle-deck', toggleDeck);
+    window.addEventListener('close-deck', closeDeck);
+    return () => {
+      window.removeEventListener('toggle-deck', toggleDeck);
+      window.removeEventListener('close-deck', closeDeck);
+    };
   }, []);
 
   function handleLogout() {
@@ -98,14 +106,12 @@ export default function Layout() {
 
   return (
     <div className={`reverie-shell ${currentTrack ? 'has-track' : 'no-track'}`}>
-      {/* Decorative spray splatters */}
       <div className="street-splatters" aria-hidden="true">
         <span className="splat s1" />
         <span className="splat s2" />
         <span className="splat s3" />
       </div>
 
-      {/* SCROLLING STREET RADIO TICKER */}
       <div className="street-ticker" aria-hidden="true">
         <div className="ticker-track">
           {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
@@ -116,7 +122,6 @@ export default function Layout() {
         </div>
       </div>
 
-      {/* TOP GRAFFITI HEADER */}
       <header className="graffiti-header">
         <div className="header-spray-bg" aria-hidden="true" />
 
@@ -190,13 +195,12 @@ export default function Layout() {
               className="pill-btn primary"
               onClick={() => navigate('/auth')}
             >
-              Log in / Register
+              Log in
             </button>
           )}
         </div>
       </header>
 
-      {/* BODY: STREET RAIL + CANVAS */}
       <div className="street-body">
         <aside className="street-rail" aria-label="Navigation">
           <NavLink to="/" end className="rail-item" title="Home">
@@ -265,7 +269,6 @@ export default function Layout() {
         </main>
       </div>
 
-      {/* SLIDE-OUT DECK (NOW PLAYING + FULL QUEUE MANAGEMENT) */}
       {deckOpen && (
         <div className="deck-backdrop" onClick={() => setDeckOpen(false)} />
       )}
@@ -397,7 +400,6 @@ export default function Layout() {
         )}
       </aside>
 
-      {/* PERSISTENT YOUTUBE PLAYER HOST */}
       <div
         className={`yt-host ${
           !isYouTube
@@ -452,7 +454,6 @@ export default function Layout() {
         </div>
       </div>
 
-      {/* MOBILE BOTTOM NAV */}
       <nav className="mobile-bottom-nav">
         <NavLink to="/" end className="mobile-nav-item">
           <IconHome size={21} />

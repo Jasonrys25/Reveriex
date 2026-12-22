@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
+import { useToast } from '../components/ToastContext';
+import ShareButton from '../components/ShareButton';
 import {
   IconFolder,
   IconPlus,
@@ -10,6 +12,7 @@ import {
 import { SkeletonPlaylistsGrid } from '../components/Skeleton';
 
 export default function Playlists() {
+  const { toast } = useToast();
   const [playlists, setPlaylists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
@@ -39,13 +42,30 @@ export default function Playlists() {
     setCreating(true);
     setError('');
 
+    const tempId = `temp-${Date.now()}`;
+    const optimistic = {
+      id: tempId,
+      name: trimmed,
+      _count: { items: 0 },
+      isTemp: true,
+    };
+
+    setPlaylists((prev) => [optimistic, ...prev]);
+    setName('');
+
     try {
-      await api.post('/playlists', { name: trimmed });
-      setName('');
-      load();
+      const { data } = await api.post('/playlists', { name: trimmed });
+      const created = data.data;
+      setPlaylists((prev) =>
+        prev.map((p) => (p.id === tempId ? { ...created, _count: { items: 0 } } : p))
+      );
       window.dispatchEvent(new Event('playlists-updated'));
+      toast(`Playlist "${created.name}" created`, 'success');
     } catch (err) {
-      setError(err?.response?.data?.error || 'Could not create playlist');
+      setPlaylists((prev) => prev.filter((p) => p.id !== tempId));
+      const msg = err?.response?.data?.error || 'Could not create playlist';
+      setError(msg);
+      toast(msg, 'error');
     } finally {
       setCreating(false);
     }
@@ -53,12 +73,17 @@ export default function Playlists() {
 
   async function remove(id) {
     if (!window.confirm('Delete this playlist?')) return;
+
+    const prevSnapshot = playlists;
+    setPlaylists((prev) => prev.filter((p) => p.id !== id));
+
     try {
       await api.delete(`/playlists/${id}`);
-      load();
       window.dispatchEvent(new Event('playlists-updated'));
+      toast('Playlist deleted', 'success');
     } catch (err) {
-      setError(err?.response?.data?.error || 'Could not delete playlist');
+      setPlaylists(prevSnapshot);
+      toast(err?.response?.data?.error || 'Could not delete playlist', 'error');
     }
   }
 
@@ -98,14 +123,26 @@ export default function Playlists() {
                 <h3>{p.name}</h3>
                 <p className="muted">{p._count?.items ?? 0} tracks</p>
               </Link>
-              <button
-                type="button"
-                className="danger icon-pill"
-                onClick={() => remove(p.id)}
-              >
-                <IconTrash size={15} />
-                <span>Delete</span>
-              </button>
+
+              <div className="card-actions">
+                {!p.isTemp && (
+                  <ShareButton
+                    compact
+                    title={p.name}
+                    text={`Listen to "${p.name}" on Reverie`}
+                    url={`${window.location.origin}/playlists/${p.id}`}
+                    className="row-action-btn share-btn compact"
+                  />
+                )}
+                <button
+                  type="button"
+                  className="danger icon-pill"
+                  onClick={() => remove(p.id)}
+                >
+                  <IconTrash size={15} />
+                  <span>Delete</span>
+                </button>
+              </div>
             </div>
           ))}
         </div>

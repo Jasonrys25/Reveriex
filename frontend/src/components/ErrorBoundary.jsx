@@ -9,7 +9,7 @@ export default class ErrorBoundary extends Component {
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      message: error?.message || 'Unexpected error',
+      message: error?.message || 'Something went wrong',
     };
   }
 
@@ -20,42 +20,22 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
-            minHeight: '100vh',
-            background: '#121212',
-            color: '#fff',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 24,
-            textAlign: 'center',
-            fontFamily: 'system-ui, sans-serif',
-          }}
-        >
-          <div>
-            <h2 style={{ marginBottom: 8 }}>Something went wrong</h2>
-            <p style={{ color: '#b3b3b3', marginBottom: 16 }}>
-              {this.state.message}
-            </p>
+        <div className="error-boundary-screen">
+          <div className="error-boundary-card">
+            <div className="error-boundary-tag">BROKEN TRACK // CRASH</div>
+            <h1>Something went wrong</h1>
+            <p>{this.state.message}</p>
             <button
+              type="button"
+              className="hero-play-btn"
               onClick={() => window.location.reload()}
-              style={{
-                background: '#1db954',
-                color: '#000',
-                fontWeight: 800,
-                border: 'none',
-                borderRadius: 999,
-                padding: '10px 20px',
-                cursor: 'pointer',
-              }}
             >
-              Reload app
+              RELOAD APP
             </button>
           </div>
         </div>
       );
     }
-
     return this.props.children;
   }
 }

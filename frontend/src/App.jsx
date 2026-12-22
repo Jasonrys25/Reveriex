@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './components/ToastContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { PlayerProvider } from './context/PlayerContext';
 import Layout from './components/Layout';
@@ -35,78 +36,79 @@ export default function App() {
     <GoogleOAuthProvider
       clientId={GOOGLE_CLIENT_ID || 'google-client-id-not-configured'}
     >
-      <AuthProvider>
-        <FavoritesProvider>
-          <PlayerProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route element={<Layout />}>
-                  <Route index element={<Discover />} />
-                  <Route path="search" element={<Search />} />
-                  <Route path="auth" element={<Auth />} />
-
-                  <Route
-                    path="playlists"
-                    element={
-                      <Protected>
-                        <Playlists />
-                      </Protected>
-                    }
-                  />
-                  <Route
-                    path="playlists/:id"
-                    element={
-                      <Protected>
-                        <PlaylistDetail />
-                      </Protected>
-                    }
-                  />
-                  <Route
-                    path="favorites"
-                    element={
-                      <Protected>
-                        <Favorites />
-                      </Protected>
-                    }
-                  />
-                  <Route
-                    path="people"
-                    element={
-                      <Protected>
-                        <People />
-                      </Protected>
-                    }
-                  />
-                  <Route
-                    path="profile"
-                    element={
-                      <Protected>
-                        <Profile />
-                      </Protected>
-                    }
-                  />
-                  <Route
-                    path="profile/:username"
-                    element={
-                      <Protected>
-                        <Profile />
-                      </Protected>
-                    }
-                  />
-                  <Route
-                    path="admin"
-                    element={
-                      <AdminProtected>
-                        <Admin />
-                      </AdminProtected>
-                    }
-                  />
-                </Route>
-              </Routes>
-            </BrowserRouter>
-          </PlayerProvider>
-        </FavoritesProvider>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <FavoritesProvider>
+            <PlayerProvider>
+              <BrowserRouter>
+                <Routes>
+                  <Route element={<Layout />}>
+                    <Route index element={<Discover />} />
+                    <Route path="search" element={<Search />} />
+                    <Route path="auth" element={<Auth />} />
+                    <Route
+                      path="playlists"
+                      element={
+                        <Protected>
+                          <Playlists />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="playlists/:id"
+                      element={
+                        <Protected>
+                          <PlaylistDetail />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="favorites"
+                      element={
+                        <Protected>
+                          <Favorites />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="people"
+                      element={
+                        <Protected>
+                          <People />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="profile"
+                      element={
+                        <Protected>
+                          <Profile />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="profile/:username"
+                      element={
+                        <Protected>
+                          <Profile />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="admin"
+                      element={
+                        <AdminProtected>
+                          <Admin />
+                        </AdminProtected>
+                      }
+                    />
+                  </Route>
+                </Routes>
+              </BrowserRouter>
+            </PlayerProvider>
+          </FavoritesProvider>
+        </AuthProvider>
+      </ToastProvider>
     </GoogleOAuthProvider>
   );
 }

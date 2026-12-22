@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/client';
+import { useToast } from '../components/ToastContext';
 import {
   IconSearch,
   IconUserPlus,
@@ -25,6 +26,7 @@ function Avatar({ user, size = 48 }) {
 
 export default function People() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [q, setQ] = useState('');
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -64,32 +66,37 @@ export default function People() {
 
   async function toggleFollow(u) {
     if (u.isSelf || busyId) return;
+
+    const nextFollowing = !u.isFollowing;
+    const prevSnapshot = users;
+
     setBusyId(u.id);
+    setUsers((prev) =>
+      prev.map((item) =>
+        item.id === u.id
+          ? {
+              ...item,
+              isFollowing: nextFollowing,
+              followersCount:
+                typeof item.followersCount === 'number'
+                  ? Math.max(0, item.followersCount + (nextFollowing ? 1 : -1))
+                  : item.followersCount,
+            }
+          : item
+      )
+    );
+
     try {
-      if (u.isFollowing) {
-        await api.delete(`/users/${encodeURIComponent(u.username)}/follow`);
-      } else {
+      if (nextFollowing) {
         await api.post(`/users/${encodeURIComponent(u.username)}/follow`);
+        toast(`Following @${u.username}`, 'success');
+      } else {
+        await api.delete(`/users/${encodeURIComponent(u.username)}/follow`);
+        toast(`Unfollowed @${u.username}`, 'info');
       }
-      setUsers((prev) =>
-        prev.map((item) =>
-          item.id === u.id
-            ? {
-                ...item,
-                isFollowing: !item.isFollowing,
-                followersCount:
-                  typeof item.followersCount === 'number'
-                    ? Math.max(
-                        0,
-                        item.followersCount + (item.isFollowing ? -1 : 1)
-                      )
-                    : item.followersCount,
-              }
-            : item
-        )
-      );
     } catch (err) {
-      alert(err?.response?.data?.error || 'Could not update follow');
+      setUsers(prevSnapshot);
+      toast(err?.response?.data?.error || 'Could not update follow', 'error');
     } finally {
       setBusyId(null);
     }
