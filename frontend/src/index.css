@@ -2420,3 +2420,268 @@ input[type='range'] {
   .lyrics-fs-track-info, .lyrics-fs-close-wrap { display: none !important; }
   .lyrics-fs-controls { max-width: 100%; }
 }
+
+/* ================= FIX: SEARCH MEDIA GRID, HEADINGS, YOUTUBE PIP, ADMIN ================= */
+.search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-heading {
+  margin: 6px 0 14px;
+}
+
+.search-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: 'Permanent Marker', cursive;
+  font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+  color: #f1f5f9;
+  letter-spacing: 0.6px;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.search-heading h2 span {
+  color: #facc15;
+}
+
+/* Compact flyer grid for Search results */
+.media-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.media-card {
+  background: linear-gradient(180deg, #272c37 0%, #181b22 100%);
+  border: 2px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.media-card:nth-child(odd) { transform: rotate(-0.5deg); }
+.media-card:nth-child(even) { transform: rotate(0.5deg); }
+
+.media-card:hover {
+  background: linear-gradient(180deg, #323846 0%, #20242d 100%);
+  border-color: #facc15;
+  transform: rotate(0deg) translate(-2px, -3px);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.media-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #12141a;
+  border: 2px solid #000;
+  display: grid;
+  place-items: center;
+}
+
+.media-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.media-card:hover .media-card-thumb img {
+  transform: scale(1.06);
+}
+
+.media-card-placeholder {
+  color: #6f7787;
+}
+
+.media-card-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 34px;
+  height: 34px;
+  background: #facc15;
+  color: #000;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.media-card:hover .media-card-play {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.media-card-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-card-artist {
+  font-size: 0.76rem;
+  color: #a1a8b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Make the floating YouTube PiP compact and tidy */
+.yt-host-sidebar {
+  right: 14px;
+  bottom: 96px;
+  width: 190px;
+  aspect-ratio: 16 / 9;
+  border: 2px solid #000;
+  border-bottom: 3px solid #facc15;
+  box-shadow: 4px 4px 0 #000;
+  background: #000;
+  z-index: 820;
+}
+
+.yt-host-sidebar .yt-host-inner {
+  width: 100%;
+  height: 100%;
+}
+
+/* Admin & misc tables in matching theme */
+.admin-page h1 {
+  font-family: 'Permanent Marker', cursive;
+  margin: 0 0 6px;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 18px 0 24px;
+}
+
+.stat-card {
+  background: linear-gradient(180deg, #272c37 0%, #181b22 100%);
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-card span {
+  color: #a1a8b8;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.stat-card strong {
+  font-size: 1.45rem;
+  color: #facc15;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  background: #1c1f27;
+  border: 2px solid #000;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 11px 13px;
+  text-align: left;
+  border-bottom: 1px solid #2d3240;
+}
+
+.admin-table th {
+  color: #facc15;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.role-badge {
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 2px solid #000;
+}
+
+.role-badge.admin {
+  background: #facc15;
+  color: #000;
+}
+
+.role-badge.user {
+  background: #323847;
+  color: #fff;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 8px;
+}
+
+button.danger {
+  background: #b91c1c;
+  color: #fff;
+}
+
+button.danger:hover {
+  background: #dc2626;
+}
+
+/* Responsive media grid */
+@media (max-width: 1180px) {
+  .media-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .media-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .media-card {
+    padding: 8px;
+  }
+
+  .media-card-title {
+    font-size: 0.78rem;
+  }
+
+  .media-card-artist {
+    font-size: 0.7rem;
+  }
+
+  .yt-host-sidebar {
+    width: 132px;
+    right: 10px;
+    bottom: 128px;
+  }
+}
