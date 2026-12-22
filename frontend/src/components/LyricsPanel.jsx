@@ -34,10 +34,37 @@ function cleanLyricText(text) {
     .trim();
 }
 
-/**
- * Build karaoke word tokens with approximate start/end times between
- * this line's timestamp and the next line's timestamp.
- */
+function buildTokensFromYouTubeWords(words) {
+  if (!Array.isArray(words) || words.length === 0) return [];
+
+  const tokens = [];
+  words.forEach((w, i) => {
+    const text = cleanLyricText(w.text);
+    if (!text) return;
+
+    const start = Number(w.start) || 0;
+    const end = Number(w.end) || start + 0.4;
+
+    tokens.push({
+      text,
+      isSpace: false,
+      start,
+      end: end > start ? end : start + 0.3,
+    });
+
+    if (i < words.length - 1) {
+      tokens.push({
+        text: ' ',
+        isSpace: true,
+        start: end,
+        end,
+      });
+    }
+  });
+
+  return tokens;
+}
+
 function buildWordTokens(lineText, lineStart, nextLineStart, trackDuration) {
   const cleaned = cleanLyricText(lineText);
   if (!cleaned) return [];
@@ -46,13 +73,11 @@ function buildWordTokens(lineText, lineStart, nextLineStart, trackDuration) {
   const words = rawTokens.filter((t) => t.trim().length > 0);
   if (!words.length) return [];
 
-  // Estimate how long this line should take to sing
   const estimated = Math.max(1.25, Math.min(7.5, cleaned.length * 0.125));
 
   let lineEnd;
   if (typeof nextLineStart === 'number' && nextLineStart > lineStart) {
     const gap = nextLineStart - lineStart;
-    // Finish slightly before the next line begins
     lineEnd = lineStart + Math.min(gap * 0.92, estimated);
   } else if (trackDuration > lineStart) {
     lineEnd = Math.min(trackDuration, lineStart + estimated);
@@ -63,7 +88,6 @@ function buildWordTokens(lineText, lineStart, nextLineStart, trackDuration) {
   if (lineEnd <= lineStart) lineEnd = lineStart + 0.8;
   const totalDur = lineEnd - lineStart;
 
-  // If the line is a single long word, split by characters so karaoke flows
   if (words.length === 1 && words[0].length > 5) {
     const chars = Array.from(words[0]);
     const totalWeight = chars.length || 1;
@@ -77,7 +101,8 @@ function buildWordTokens(lineText, lineStart, nextLineStart, trackDuration) {
     });
   }
 
-  const totalWeight = words.reduce((sum, w) => sum + Math.max(1, w.length), 0) || 1;
+  const totalWeight =
+    words.reduce((sum, w) => sum + Math.max(1, w.length), 0) || 1;
   let cursor = lineStart;
   const tokens = [];
 
@@ -140,6 +165,7 @@ export default function LyricsPanel() {
     setLyricOffset(0);
   }, [currentId]);
 
+  // Fetch lyrics (Step 3: pass youtubeId)
   useEffect(() => {
     if (!currentTrack || !currentId) return;
     if (cache[currentId]) return;
@@ -149,6 +175,11 @@ export default function LyricsPanel() {
 
     const artist = (currentTrack.artist || '').trim();
     const title = (currentTrack.title || '').trim();
+    const youtubeId =
+      currentTrack.youtubeId ||
+      (String(currentTrack.audiusId || '').startsWith('youtube:')
+        ? String(currentTrack.audiusId).replace(/^youtube:/, '')
+        : '');
 
     api
       .get('/lyrics', {
@@ -156,6 +187,7 @@ export default function LyricsPanel() {
           artist,
           title,
           duration: currentTrack.duration || 0,
+          youtubeId,
           q: `${title} ${artist}`.trim(),
         },
       })
@@ -194,8 +226,17 @@ export default function LyricsPanel() {
 
   let activeIndex = -1;
   for (let i = 0; i < synced.length; i += 1) {
-    if (adjustedProgress >= synced[i].time - 0.15) {
-      activeIndex = i;
+    const lineStart = synced[i].time;
+    const lineEnd = synced[i].end;
+
+    if (adjustedProgress >= lineStart - 0.15) {
+      if (typeof lineEnd === 'number' && adjustedProgress > lineEnd + 1.2) {
+        // If captions have an explicit end time and the current time is well past it,
+        // still keep the latest started line as active unless a newer line exists.
+        activeIndex = i;
+      } else {
+        activeIndex = i;
+      }
     } else {
       break;
     }
@@ -210,7 +251,6 @@ export default function LyricsPanel() {
     });
   }
 
-  // Jump immediately to the currently sung line when opening/maximizing
   useEffect(() => {
     if (!lyricsOpen && !lyricsFullscreen) return;
 
@@ -225,14 +265,12 @@ export default function LyricsPanel() {
     };
   }, [lyricsFullscreen, lyricsOpen, currentId, synced.length]);
 
-  // Follow active line as song progresses
   useEffect(() => {
     if (!lyricsOpen && !lyricsFullscreen) return;
     if (activeIndex < 0) return;
     scrollToActive(true);
   }, [activeIndex, lyricsOpen, lyricsFullscreen]);
 
-  // Close fullscreen on Escape
   useEffect(() => {
     if (!lyricsFullscreen) return;
     function onKey(e) {
@@ -269,7 +307,11 @@ export default function LyricsPanel() {
     try {
       await toggleFavorite(currentTrack);
     } catch (err) {
-      alert(err?.response?.data?.error || err.message || 'Could not update favorite');
+      alert(
+        err?.response?.data?.error ||
+          err.message ||
+          'Could not update favorite'
+      );
     }
   }
 
@@ -278,26 +320,33 @@ export default function LyricsPanel() {
     seek(targetTime);
   }
 
+  // Step 4: prefer real YouTube word timings if present, otherwise estimate
   function renderKaraokeLine(line, idx) {
     const nextLine = synced[idx + 1];
     const nextTime = nextLine ? nextLine.time : null;
-    const tokens = buildWordTokens(
-      line.text,
-      line.time,
-      nextTime,
-      duration || currentTrack.duration || 0
-    );
 
-    // Determine which word is currently being sung
+    let tokens = [];
+
+    if (Array.isArray(line.words) && line.words.length > 0) {
+      tokens = buildTokensFromYouTubeWords(line.words);
+    } else {
+      tokens = buildWordTokens(
+        line.text,
+        line.time,
+        nextTime,
+        duration || currentTrack.duration || 0
+      );
+    }
+
     let currentWordIdx = -1;
     if (tokens.length) {
       for (let i = 0; i < tokens.length; i += 1) {
         if (tokens[i].isSpace) continue;
-        if (adjustedProgress >= tokens[i].start) {
+        if (adjustedProgress >= tokens[i].start - 0.05) {
           currentWordIdx = i;
         }
       }
-      // If progress is past the estimated end of the line, all words are sung
+
       const lastWord = tokens[tokens.length - 1];
       if (lastWord && adjustedProgress >= lastWord.end) {
         currentWordIdx = tokens.length;

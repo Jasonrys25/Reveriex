@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const axios = require('axios');
+const { getSubtitles } = require('youtube-captions-scraper');
 
 const router = Router();
 
@@ -88,7 +89,6 @@ function parseTrackInfo(rawTitle = '', rawArtist = '') {
   let artist = cleanArtist(rawArtist);
   let title = stripVideoDecorations(rawTitle);
 
-  // Handle "Artist - Song Title"
   const dashMatch = title.match(/^(.+?)\s*[-–—]\s*(.+)$/);
   if (dashMatch) {
     const left = dashMatch[1].trim();
@@ -105,18 +105,13 @@ function parseTrackInfo(rawTitle = '', rawArtist = '') {
 
   title = stripVideoDecorations(title);
 
-  // Extract featured artist if present, and also create clean title without "ft."
-  let featuredArtist = '';
   const featMatch = title.match(/\s*(?:feat\.?|ft\.?|featuring)\s+(.+)$/i);
-  if (featMatch) {
-    featuredArtist = featMatch[1].trim();
-  }
+  const featuredArtist = featMatch ? featMatch[1].trim() : '';
 
   const titleNoFeat = title
     .replace(/\s*(?:feat\.?|ft\.?|featuring)\s+.+$/i, '')
     .trim();
 
-  // Sometimes title still has "Artist - Title" after stripping
   let finalTitle = titleNoFeat || title;
 
   const secondDash = finalTitle.match(/^(.+?)\s*[-–—]\s*(.+)$/);
@@ -182,15 +177,87 @@ function scoreRecord(rec, title, artist) {
   return score;
 }
 
-// GET /api/lyrics?artist=FLOW%20G&title=Cool%20Lang...
+// Build synced lines + word timings from YouTube captions
+async function getYouTubeCaptions(youtubeId) {
+  let events = [];
+
+  for (const lang of ['en', 'en-US', 'fil', 'tl', 'auto-generated']) {
+    try {
+      const res = await getSubtitles({ videoID: youtubeId, lang });
+      if (Array.isArray(res) && res.length) {
+        events = res;
+        break;
+      }
+    } catch (_) {}
+  }
+
+  if (!events.length) return null;
+
+  const lines = [];
+
+  for (const ev of events) {
+    const start = Number(ev.start || 0);
+    const dur = Number(ev.dur || 2);
+    const text = String(ev.text || '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\r?\n/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!text) continue;
+    if (lines.length && lines[lines.length - 1].text === text) continue;
+
+    const words = text.split(/\s+/).filter(Boolean);
+    const wordDur = dur / Math.max(1, words.length);
+
+    const wordTokens = words.map((w, i) => ({
+      text: w,
+      start: start + i * wordDur,
+      end: start + (i + 1) * wordDur,
+    }));
+
+    lines.push({
+      time: start,
+      end: start + dur,
+      text,
+      words: wordTokens,
+    });
+  }
+
+  if (!lines.length) return null;
+
+  return {
+    found: true,
+    source: 'youtube-captions',
+    instrumental: false,
+    synced: lines,
+    plain: lines.map((l) => l.text).join('\n'),
+  };
+}
+
+// GET /api/lyrics?artist=...&title=...&youtubeId=...&duration=...&q=...
 router.get('/', async (req, res, next) => {
   try {
     const rawArtist = String(req.query.artist || '').trim();
     const rawTitle = String(req.query.title || '').trim();
+    const youtubeId = String(req.query.youtubeId || '').trim();
     const q = String(req.query.q || '').trim();
 
-    const parsed = parseTrackInfo(rawTitle, rawArtist);
+    // 1. YouTube captions first for YouTube tracks
+    if (youtubeId) {
+      const ytCacheKey = `yt:${youtubeId}`;
+      const cachedYt = getCached(ytCacheKey);
+      if (cachedYt) return res.json(cachedYt);
 
+      const ytLyrics = await getYouTubeCaptions(youtubeId);
+      if (ytLyrics) {
+        setCached(ytCacheKey, ytLyrics);
+        return res.json(ytLyrics);
+      }
+    }
+
+    // 2. Fallback to LRCLIB
+    const parsed = parseTrackInfo(rawTitle, rawArtist);
     const cacheKey = `${normText(parsed.artist)}|${normText(parsed.title)}|${normText(parsed.titleNoFeat)}`;
     const cached = getCached(cacheKey);
     if (cached) return res.json(cached);
@@ -214,13 +281,11 @@ router.get('/', async (req, res, next) => {
       return null;
     };
 
-    // 1. Exact LRCLIB gets
     record =
       (await tryGet(parsed.artist, parsed.titleNoFeat)) ||
       (await tryGet(parsed.artist, parsed.title)) ||
       null;
 
-    // 2. LRCLIB search fallback
     if (!record) {
       const queries = [];
       if (parsed.artist && parsed.titleNoFeat) {
@@ -232,15 +297,9 @@ router.get('/', async (req, res, next) => {
       if (parsed.artist && parsed.title) {
         queries.push({ q: `${parsed.title} ${parsed.artist}` });
       }
-      if (parsed.titleNoFeat) {
-        queries.push({ q: parsed.titleNoFeat });
-      }
-      if (parsed.title) {
-        queries.push({ q: parsed.title });
-      }
-      if (q) {
-        queries.push({ q });
-      }
+      if (parsed.titleNoFeat) queries.push({ q: parsed.titleNoFeat });
+      if (parsed.title) queries.push({ q: parsed.title });
+      if (q) queries.push({ q });
 
       for (const params of queries) {
         try {
