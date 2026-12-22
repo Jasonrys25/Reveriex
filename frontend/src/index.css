@@ -2685,3 +2685,286 @@ button.danger:hover {
     bottom: 128px;
   }
 }
+
+/* ================= GRAFFITI HEADER UPGRADE + SPRAY FONTS ================= */
+.street-ticker {
+  position: relative;
+  z-index: 75;
+  height: 24px;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    -45deg,
+    #facc15 0px,
+    #facc15 14px,
+    #111215 14px,
+    #111215 28px
+  );
+  border: 2px solid #000;
+  box-shadow: 0 3px 0 #000;
+  display: flex;
+  align-items: center;
+}
+
+.ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  white-space: nowrap;
+  animation: streetTicker 26s linear infinite;
+  padding-left: 20px;
+}
+
+.ticker-item {
+  font-family: 'Bangers', cursive;
+  font-size: 0.86rem;
+  letter-spacing: 2px;
+  color: #0a0a0c;
+  background: #facc15;
+  padding: 1px 8px;
+  border: 1px solid #000;
+  text-shadow: none;
+}
+
+.ticker-item:nth-child(even) {
+  background: #111215;
+  color: #facc15;
+  border-color: #facc15;
+}
+
+@keyframes streetTicker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.graffiti-header {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  background:
+    linear-gradient(90deg, #252a35 0%, #171a21 45%, #1f232d 100%);
+  border: 2px solid #000;
+  border-bottom: 4px solid #facc15;
+  box-shadow: 0 5px 0 #050608, inset 0 1px 0 rgba(255,255,255,0.18);
+}
+
+.header-spray-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8% 50%, rgba(250, 204, 21, 0.22), transparent 22%),
+    radial-gradient(circle at 92% 30%, rgba(241, 245, 249, 0.12), transparent 20%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255,255,255,0.025) 0px,
+      rgba(255,255,255,0.025) 2px,
+      transparent 2px,
+      transparent 10px
+    );
+}
+
+.graffiti-brand {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.brand-stamp {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  background: #f8fafc;
+  border: 2px solid #000;
+  box-shadow: 4px 4px 0 #facc15, 4px 4px 0 2px #000;
+  overflow: visible;
+  display: grid;
+  place-items: center;
+  transform: rotate(-3deg);
+}
+
+.brand-stamp img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+.stamp-tape {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 54px;
+  height: 14px;
+  transform: translateX(-50%) rotate(2deg);
+  background: rgba(250, 204, 21, 0.85);
+  border-left: 2px dashed rgba(0,0,0,0.35);
+  border-right: 2px dashed rgba(0,0,0,0.35);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+}
+
+.brand-titles {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.brand-tag {
+  position: relative;
+  font-family: 'Rubik Spray Paint', 'Rubik Wet Paint', cursive;
+  font-size: 1.75rem;
+  color: #facc15;
+  letter-spacing: 2px;
+  text-shadow:
+    3px 3px 0 #000,
+    -1px -1px 0 rgba(255,255,255,0.25),
+    0 0 16px rgba(250, 204, 21, 0.35);
+}
+
+.brand-sub {
+  font-family: 'Bangers', cursive;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 2.2px;
+  color: #d4d8e2;
+  margin-top: 2px;
+}
+
+.header-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+  margin-left: 6px;
+}
+
+.header-eq i {
+  width: 4px;
+  height: 100%;
+  background: #facc15;
+  border: 1px solid #000;
+  transform-origin: bottom;
+  animation: equalize 0.75s ease-in-out infinite;
+}
+
+.header-eq i:nth-child(2) { animation-delay: 0.12s; }
+.header-eq i:nth-child(3) { animation-delay: 0.24s; }
+.header-eq i:nth-child(4) { animation-delay: 0.36s; }
+
+.graffiti-header .searchbar-wrap {
+  position: relative;
+  z-index: 5;
+  flex: 1 1 360px;
+  max-width: 460px;
+}
+
+.graffiti-header .search-pill {
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.75), 0 0 0 1px rgba(250, 204, 21, 0.25);
+}
+
+.live-sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #facc15;
+  color: #000;
+  font-family: 'Bangers', cursive;
+  letter-spacing: 1.5px;
+  font-size: 0.78rem;
+  padding: 5px 10px;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  transform: rotate(-1.5deg);
+  flex-shrink: 0;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: 1px solid #000;
+  animation: liveBlink 1s steps(2) infinite;
+}
+
+@keyframes liveBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* More graffiti-like typography across the app */
+.hero-title,
+.section-head h2,
+.heading-with-icon,
+.profile-main-info h1,
+.auth-brand h1,
+.admin-page h1,
+.people-page h1,
+.deck-title {
+  font-family: 'Rubik Spray Paint', 'Rubik Wet Paint', 'Permanent Marker', cursive !important;
+  letter-spacing: 1px;
+}
+
+.hero-title span,
+.section-head h2 span,
+.heading-with-icon span,
+.deck-title {
+  text-shadow: 2px 2px 0 #000, 0 0 12px rgba(250, 204, 21, 0.22);
+}
+
+.rail-item,
+.genre-chip,
+.mix-title,
+.back-pill-btn,
+.playlist-card h3 {
+  font-family: 'Sedgwick Ave Display', 'Permanent Marker', cursive !important;
+  letter-spacing: 0.6px;
+}
+
+.quick-num,
+.mix-badge,
+.section-eyebrow,
+.deck-eyebrow,
+.profile-eyebrow,
+.count-pill,
+.hero-tag,
+.follow-btn,
+.pill-btn,
+.deck-toggle-btn,
+.lyrics-pill-btn,
+.rail-divider {
+  font-family: 'Bangers', cursive !important;
+  letter-spacing: 1.4px;
+}
+
+@media (max-width: 860px) {
+  .street-ticker {
+    height: 20px;
+  }
+  .ticker-item {
+    font-size: 0.72rem;
+  }
+  .graffiti-header {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .brand-tag {
+    font-size: 1.25rem;
+  }
+  .brand-sub,
+  .header-eq,
+  .live-sticker {
+    display: none;
+  }
+  .brand-stamp {
+    width: 36px;
+    height: 36px;
+  }
+}

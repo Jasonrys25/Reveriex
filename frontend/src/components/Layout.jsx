@@ -23,6 +23,17 @@ import {
   IconVideo,
 } from './Icons';
 
+const TICKER_ITEMS = [
+  '★ REVERIE STREET RADIO',
+  'OPM HITS',
+  'PINOY RAP',
+  'HIP HOP',
+  'LO-FI TAPES',
+  'LIVE FROM PH 24/7',
+  'SPRAY THE SOUND',
+  'NO SLEEP // JUST BASS',
+];
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const {
@@ -71,7 +82,6 @@ export default function Layout() {
   const upNext = queue.slice(index + 1, index + 6);
   const isYouTube = currentTrack?.source === 'youtube';
   const isCenterVideo = isYouTube && videoMode === 'center';
-  const isSidebarVideo = isYouTube && videoMode !== 'center';
 
   return (
     <div className={`reverie-shell ${currentTrack ? 'has-track' : 'no-track'}`}>
@@ -82,21 +92,50 @@ export default function Layout() {
         <span className="splat s3" />
       </div>
 
+      {/* SCROLLING STREET RADIO TICKER */}
+      <div className="street-ticker" aria-hidden="true">
+        <div className="ticker-track">
+          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
+            <span key={i} className="ticker-item">
+              {item}
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* TOP GRAFFITI HEADER */}
       <header className="graffiti-header">
+        <div className="header-spray-bg" aria-hidden="true" />
+
         <Link to="/" className="graffiti-brand">
           <div className="brand-stamp">
             <img src="/logo.jpg?v=2" alt="Reverie" />
+            <span className="stamp-tape" aria-hidden="true" />
           </div>
+
           <div className="brand-titles">
-            <span className="brand-tag">REVERIE</span>
-            <span className="brand-sub">STREET SOUND // PH</span>
+            <span className="brand-tag" data-text="REVERIE">
+              REVERIE
+            </span>
+            <span className="brand-sub">STREET SOUND // PH // EST. 2026</span>
+          </div>
+
+          <div className="header-eq" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
           </div>
         </Link>
 
         <SearchBar />
 
         <div className="header-right">
+          <span className="live-sticker">
+            <span className="live-dot" />
+            ON AIR
+          </span>
+
           <button
             type="button"
             className={`deck-toggle-btn ${deckOpen ? 'active' : ''}`}
@@ -213,7 +252,7 @@ export default function Layout() {
         </main>
       </div>
 
-      {/* SLIDE-OUT DECK (NOW PLAYING / QUEUE) — replaces permanent Spotify right sidebar */}
+      {/* SLIDE-OUT DECK (NOW PLAYING / QUEUE) */}
       {deckOpen && (
         <div
           className="deck-backdrop"
