@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
+import TrackCardRow from '../components/TrackCardRow';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import {
@@ -10,10 +12,11 @@ import {
   IconMusic,
   IconHeadphones,
   IconMic,
+  IconGoogle,
 } from '../components/Icons';
 import { SkeletonTrackRow, SkeletonMixRow } from '../components/Skeleton';
 
-const MIX_COLORS = ['#1ed760', '#539df5', '#ffa42b', '#f3727f', '#a3ff66'];
+const MIX_COLORS = ['#facc15', '#e5e7eb', '#fde047', '#d4d4d8', '#eab308'];
 
 const GENRE_CHIPS = [
   'OPM Hits',
@@ -40,7 +43,7 @@ function artOf(track) {
 }
 
 export default function Discover() {
-  const { user } = useAuth();
+  const { user, connectYoutube } = useAuth();
   const { playTrack } = usePlayer();
   const navigate = useNavigate();
 
@@ -48,6 +51,47 @@ export default function Discover() {
   const [loading, setLoading] = useState(true);
   const [region, setRegion] = useState('PH');
   const [filter, setFilter] = useState('All');
+
+  const [personal, setPersonal] = useState(null);
+  const [personalLoading, setPersonalLoading] = useState(false);
+
+  async function loadPersonalized() {
+    if (!user) {
+      setPersonal(null);
+      return;
+    }
+    setPersonalLoading(true);
+    try {
+      const { data } = await api.get('/youtube/personalized');
+      setPersonal(data?.data || null);
+    } catch (_) {
+      setPersonal(null);
+    } finally {
+      setPersonalLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadPersonalized();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  const googleConnect = useGoogleLogin({
+    scope:
+      'openid email profile https://www.googleapis.com/auth/youtube.readonly',
+    onSuccess: async (tokenResponse) => {
+      try {
+        await connectYoutube(
+          tokenResponse.access_token,
+          tokenResponse.expires_in
+        );
+        await loadPersonalized();
+      } catch (err) {
+        alert(err?.response?.data?.error || 'Could not connect YouTube');
+      }
+    },
+    onError: () => {},
+  });
 
   useEffect(() => {
     setLoading(true);
@@ -94,23 +138,52 @@ export default function Discover() {
 
   const regionLabel =
     region === 'PH'
-      ? 'Philippines'
+      ? 'PHILIPPINES'
       : region === 'US'
-      ? 'United States'
+      ? 'UNITED STATES'
       : region === 'GB'
-      ? 'United Kingdom'
+      ? 'UNITED KINGDOM'
       : region === 'JP'
-      ? 'Japan'
+      ? 'JAPAN'
       : region === 'KR'
-      ? 'Korea'
+      ? 'KOREA'
       : region === 'AU'
-      ? 'Australia'
+      ? 'AUSTRALIA'
       : region === 'CA'
-      ? 'Canada'
+      ? 'CANADA'
       : region;
+
+  const personalLiked = personal?.youtubeLiked?.length
+    ? personal.youtubeLiked
+    : personal?.likedCombined || [];
 
   return (
     <div className="discover-page">
+      {/* HERO STREET POSTER */}
+      <div className="trending-hero">
+        <div className="hero-tape" aria-hidden="true" />
+        <div className="hero-left">
+          <div className="hero-tag">LIVE CHART // {regionLabel}</div>
+          <h1 className="hero-title">
+            <IconFlame size={26} />
+            <span>TRENDING IN {regionLabel}</span>
+          </h1>
+        </div>
+
+        {tracks.length > 0 && (
+          <button
+            className="hero-play-btn"
+            onClick={() =>
+              playTrack(tracks[0], tracks, `trending music ${region}`)
+            }
+          >
+            <IconPlay size={18} />
+            <span>PLAY ALL</span>
+          </button>
+        )}
+      </div>
+
+      {/* FILTER + REGION */}
       <div className="filter-pills">
         {['All', 'Music', 'Following', 'Podcasts', 'Audiobooks'].map((p) => (
           <button
@@ -128,35 +201,17 @@ export default function Discover() {
           onChange={(e) => setRegion(e.target.value)}
           title="Trending region"
         >
-          <option value="PH">Philippines</option>
-          <option value="US">United States</option>
-          <option value="GB">United Kingdom</option>
-          <option value="JP">Japan</option>
-          <option value="KR">Korea</option>
-          <option value="AU">Australia</option>
-          <option value="CA">Canada</option>
+          <option value="PH">PHILIPPINES</option>
+          <option value="US">UNITED STATES</option>
+          <option value="GB">UNITED KINGDOM</option>
+          <option value="JP">JAPAN</option>
+          <option value="KR">KOREA</option>
+          <option value="AU">AUSTRALIA</option>
+          <option value="CA">CANADA</option>
         </select>
       </div>
 
-      <div className="trending-hero">
-        <h1 className="hero-title">
-          <IconFlame size={26} />
-          <span>Trending in {regionLabel}</span>
-        </h1>
-
-        {tracks.length > 0 && (
-          <button
-            className="hero-play-btn"
-            onClick={() =>
-              playTrack(tracks[0], tracks, `trending music ${region}`)
-            }
-          >
-            <IconPlay size={18} />
-            <span>Play All</span>
-          </button>
-        )}
-      </div>
-
+      {/* STICKER QUICK TILES */}
       <div className="quick-grid">
         <button
           className="quick-card"
@@ -172,7 +227,10 @@ export default function Discover() {
               <IconFlame size={24} />
             )}
           </div>
-          <span className="quick-label">Trending Now</span>
+          <div className="quick-text">
+            <span className="quick-num">01</span>
+            <span className="quick-label">TRENDING NOW</span>
+          </div>
         </button>
 
         <button
@@ -182,7 +240,10 @@ export default function Discover() {
           <div className="quick-art">
             <IconMusic size={24} />
           </div>
-          <span className="quick-label">OPM Right Now</span>
+          <div className="quick-text">
+            <span className="quick-num">02</span>
+            <span className="quick-label">OPM RIGHT NOW</span>
+          </div>
         </button>
 
         <button
@@ -192,7 +253,10 @@ export default function Discover() {
           <div className="quick-art">
             <IconMic size={24} />
           </div>
-          <span className="quick-label">Hip Hop &amp; Rap</span>
+          <div className="quick-text">
+            <span className="quick-num">03</span>
+            <span className="quick-label">HIP HOP &amp; RAP</span>
+          </div>
         </button>
 
         <button
@@ -202,10 +266,14 @@ export default function Discover() {
           <div className="quick-art">
             <IconHeadphones size={24} />
           </div>
-          <span className="quick-label">Find People</span>
+          <div className="quick-text">
+            <span className="quick-num">04</span>
+            <span className="quick-label">FIND PEOPLE</span>
+          </div>
         </button>
       </div>
 
+      {/* STREET GENRE TAGS */}
       <div className="chip-row">
         {GENRE_CHIPS.map((chip) => (
           <button
@@ -213,16 +281,82 @@ export default function Discover() {
             className="genre-chip"
             onClick={() => navigate(`/search?q=${encodeURIComponent(chip)}`)}
           >
-            {chip}
+            #{chip}
           </button>
         ))}
       </div>
 
+      {/* PERSONALIZED YOUTUBE SECTION */}
+      {user && (
+        <div className="personalized-section">
+          {personalLoading ? (
+            <TrackCardRow
+              eyebrow="PERSONALIZED"
+              title="LOADING YOUR YOUTUBE PICKS..."
+              loading
+            />
+          ) : personal?.youtubeConnected ? (
+            <>
+              {personalLiked.length > 0 && (
+                <TrackCardRow
+                  eyebrow="CONNECTED YOUTUBE"
+                  title="FROM YOUR YOUTUBE LIKES"
+                  tracks={personalLiked}
+                  contextQuery="youtube liked songs"
+                  accentColor="#facc15"
+                />
+              )}
+
+              {personal.becauseSeed && personal.recommendations?.length > 0 && (
+                <TrackCardRow
+                  eyebrow="BECAUSE YOU LIKED"
+                  title={personal.becauseSeed.title}
+                  tracks={personal.recommendations}
+                  contextQuery={`because you liked ${personal.becauseSeed.title}`}
+                  accentColor="#e5e7eb"
+                />
+              )}
+
+              {personal.recentlyPlayed?.length > 0 && (
+                <TrackCardRow
+                  eyebrow="JUMP BACK IN"
+                  title="RECENTLY PLAYED"
+                  tracks={personal.recentlyPlayed}
+                  contextQuery="recently played"
+                  accentColor="#fde047"
+                />
+              )}
+            </>
+          ) : (
+            <div className="yt-connect-card">
+              <div className="yt-connect-info">
+                <div className="section-eyebrow">PERSONALIZED HOME</div>
+                <h2>SYNC YOUR YOUTUBE LIKES &amp; PICKS</h2>
+                <p className="muted">
+                  Connect your Google account to show your YouTube liked videos
+                  and recommendations right on your home wall.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="google-btn yt-connect-btn"
+                onClick={() => googleConnect()}
+              >
+                <IconGoogle size={18} />
+                <span>CONNECT YOUTUBE</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TRENDING TRACKLIST */}
       <div className="section-block">
         <div className="section-head">
           <h2 className="heading-with-icon">
             <IconFlame size={20} />
-            <span>Trending in {regionLabel}</span>
+            <span>TRENDING IN {regionLabel}</span>
           </h2>
         </div>
 
@@ -243,12 +377,13 @@ export default function Discover() {
         )}
       </div>
 
+      {/* FLYER MIX TAPES */}
       {(loading || mixes.length > 0) && (
         <div className="section-block">
           <div className="section-head">
             <div>
-              <div className="section-eyebrow">Made For You</div>
-              <h2>{user ? `@${user.username}'s Daily Mixes` : 'Daily Mixes'}</h2>
+              <div className="section-eyebrow">MIX TAPES // MADE FOR YOU</div>
+              <h2>{user ? `@${user.username}'S MIX TAPES` : 'DAILY MIX TAPES'}</h2>
             </div>
           </div>
 
@@ -272,7 +407,7 @@ export default function Discover() {
                     {mix.cover ? (
                       <img
                         src={mix.cover}
-                        alt={`Daily Mix ${mix.number}`}
+                        alt={`Mix Tape ${mix.number}`}
                         className="mix-cover"
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
@@ -286,18 +421,18 @@ export default function Discover() {
 
                     <span
                       className="mix-badge"
-                      style={{ background: mix.color, color: '#000' }}
+                      style={{ background: mix.color, color: '#111' }}
                     >
-                      Daily Mix {mix.number}
+                      TAPE {mix.number}
                     </span>
 
-                    <span className="mix-play-btn" title="Play mix">
+                    <span className="mix-play-btn" title="Play tape">
                       <IconPlay size={18} />
                     </span>
                   </div>
 
                   <div className="mix-card-body">
-                    <div className="mix-title">Daily Mix {mix.number}</div>
+                    <div className="mix-title">MIX TAPE {mix.number}</div>
                     <div className="mix-sub">
                       {mix.subtitle || 'Top picks for you'}
                     </div>

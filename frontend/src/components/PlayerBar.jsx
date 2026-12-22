@@ -14,6 +14,7 @@ import {
   IconVolume,
   IconHeart,
   IconVideo,
+  IconHeadphones,
 } from './Icons';
 
 function fmt(sec) {
@@ -74,7 +75,7 @@ export default function PlayerBar() {
     else el.pause();
   }, [currentTrack, isPlaying, isYouTube, audioRef, volume]);
 
-  // Hide the entire player bar until a song is actually chosen
+  // Hide player bar entirely until a song is chosen
   if (!currentTrack) return null;
 
   async function handleLike() {
@@ -102,8 +103,9 @@ export default function PlayerBar() {
     setVideoMode(isCenterVideo ? 'sidebar' : 'center');
   }
 
-  const pct =
-    duration > 0 ? Math.min(100, Math.max(0, (progress / duration) * 100)) : 0;
+  function handleDeckClick() {
+    window.dispatchEvent(new Event('toggle-deck'));
+  }
 
   return (
     <footer className="player-bar">
@@ -124,12 +126,12 @@ export default function PlayerBar() {
       <div className="player-left">
         {currentTrack.artworkUrl ? (
           <img
-            className={`player-art pixel-art ${isPlaying ? 'playing-art' : ''}`}
+            className={`player-art ${isPlaying ? 'playing-art' : ''}`}
             src={currentTrack.artworkUrl}
             alt={currentTrack.title}
           />
         ) : (
-          <div className="player-art placeholder pixel-art">♪</div>
+          <div className="player-art placeholder">♫</div>
         )}
 
         <div className="player-meta">
@@ -151,9 +153,8 @@ export default function PlayerBar() {
             type="button"
             className={`row-action-btn heart-btn ${liked ? 'liked' : ''}`}
             onClick={handleLike}
-            title={liked ? 'Remove from Liked Songs' : 'Like song'}
           >
-            <IconHeart size={16} filled={liked} />
+            <IconHeart size={15} filled={liked} />
             <span>{liked ? 'Liked' : 'Like'}</span>
           </button>
         )}
@@ -165,67 +166,61 @@ export default function PlayerBar() {
             className={`ctrl-btn svg-btn ${shuffle ? 'active' : ''}`}
             onClick={toggleShuffle}
             title="Shuffle"
-            aria-label="Shuffle"
           >
-            <IconShuffle size={19} />
+            <IconShuffle size={18} />
           </button>
 
-          <button
-            className="ctrl-btn svg-btn"
-            onClick={playPrev}
-            title="Previous"
-            aria-label="Previous"
-          >
-            <IconPrev size={20} />
+          <button className="ctrl-btn svg-btn" onClick={playPrev} title="Previous">
+            <IconPrev size={19} />
           </button>
 
           <button
             className={`play-circle ${isPlaying ? 'playing' : ''}`}
             onClick={togglePlay}
             title={isPlaying ? 'Pause' : 'Play'}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             {isPlaying ? <IconPause size={22} /> : <IconPlay size={22} />}
           </button>
 
-          <button
-            className="ctrl-btn svg-btn"
-            onClick={playNext}
-            title="Next"
-            aria-label="Next"
-          >
-            <IconNext size={20} />
+          <button className="ctrl-btn svg-btn" onClick={playNext} title="Next">
+            <IconNext size={19} />
           </button>
 
           <button
             className={`ctrl-btn svg-btn ${repeat !== 'off' ? 'active' : ''}`}
             onClick={cycleRepeat}
             title={`Repeat: ${repeat}`}
-            aria-label="Repeat"
           >
-            <IconRepeat size={19} />
+            <IconRepeat size={18} />
             {repeat === 'one' && <span className="repeat-one-badge">1</span>}
           </button>
         </div>
 
         <div className="progress-row">
           <span className="time">{fmt(progress)}</span>
-          <div className="xp-slider-wrap">
-            <div className="xp-slider-fill" style={{ width: `${pct}%` }} />
-            <input
-              className="progress-slider xp-slider-input"
-              type="range"
-              min={0}
-              max={duration || 0}
-              value={progress}
-              onChange={(e) => seek(Number(e.target.value))}
-            />
-          </div>
+          <input
+            className="progress-slider"
+            type="range"
+            min={0}
+            max={duration || 0}
+            value={progress}
+            onChange={(e) => seek(Number(e.target.value))}
+          />
           <span className="time">{fmt(duration)}</span>
         </div>
       </div>
 
       <div className="player-right">
+        <button
+          type="button"
+          className="lyrics-pill-btn deck-btn"
+          onClick={handleDeckClick}
+          title="Open Queue / Deck"
+        >
+          <IconHeadphones size={15} />
+          <span>Deck</span>
+        </button>
+
         {isYouTube && (
           <button
             type="button"
@@ -233,10 +228,8 @@ export default function PlayerBar() {
               isCenterVideo ? 'active' : ''
             }`}
             onClick={handleVideoClick}
-            title={isCenterVideo ? 'Move video to sidebar' : 'Show video in center'}
-            aria-label="Toggle Center Video"
           >
-            <IconVideo size={16} />
+            <IconVideo size={15} />
             <span>Video</span>
           </button>
         )}
@@ -245,10 +238,8 @@ export default function PlayerBar() {
           type="button"
           className={`lyrics-pill-btn ${lyricsFullscreen || lyricsOpen ? 'active' : ''}`}
           onClick={handleLyricsClick}
-          title="Full screen lyrics"
-          aria-label="Toggle Full Screen Lyrics"
         >
-          <IconMic size={16} />
+          <IconMic size={15} />
           <span>Lyrics</span>
         </button>
 
@@ -256,10 +247,8 @@ export default function PlayerBar() {
           type="button"
           className="ctrl-btn svg-btn volume-btn"
           onClick={() => setVolume(volume > 0 ? 0 : 1)}
-          title={volume > 0 ? 'Mute' : 'Unmute'}
-          aria-label="Toggle Mute"
         >
-          <IconVolume size={20} />
+          <IconVolume size={19} />
         </button>
 
         <input
