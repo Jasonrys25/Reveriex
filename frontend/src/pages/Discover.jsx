@@ -55,24 +55,26 @@ export default function Discover() {
   const [personal, setPersonal] = useState(null);
   const [personalLoading, setPersonalLoading] = useState(false);
 
-  async function loadPersonalized() {
+  async function loadPersonalized(refresh = false) {
     if (!user) {
       setPersonal(null);
       return;
     }
     setPersonalLoading(true);
     try {
-      const { data } = await api.get('/youtube/personalized');
+      const { data } = await api.get(
+        `/youtube/personalized${refresh ? '?refresh=1' : ''}`
+      );
       setPersonal(data?.data || null);
     } catch (_) {
-      setPersonal(null);
+      if (!personal) setPersonal(null);
     } finally {
       setPersonalLoading(false);
     }
   }
 
   useEffect(() => {
-    loadPersonalized();
+    loadPersonalized(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -85,7 +87,7 @@ export default function Discover() {
           tokenResponse.access_token,
           tokenResponse.expires_in
         );
-        await loadPersonalized();
+        await loadPersonalized(true);
       } catch (err) {
         alert(err?.response?.data?.error || 'Could not connect YouTube');
       }
@@ -156,6 +158,9 @@ export default function Discover() {
   const personalLiked = personal?.youtubeLiked?.length
     ? personal.youtubeLiked
     : personal?.likedCombined || [];
+
+  const ml = personal?.ml || null;
+  const mlTracks = Array.isArray(ml?.tracks) ? ml.tracks : [];
 
   return (
     <div className="discover-page">
@@ -286,67 +291,91 @@ export default function Discover() {
         ))}
       </div>
 
-      {/* PERSONALIZED YOUTUBE SECTION */}
+      {/* PERSONALIZED + ML SECTION */}
       {user && (
         <div className="personalized-section">
           {personalLoading ? (
             <TrackCardRow
               eyebrow="PERSONALIZED"
-              title="LOADING YOUR YOUTUBE PICKS..."
+              title="LOADING YOUR PICKS..."
               loading
             />
-          ) : personal?.youtubeConnected ? (
+          ) : (
             <>
-              {personalLiked.length > 0 && (
+              {mlTracks.length > 0 && (
                 <TrackCardRow
-                  eyebrow="CONNECTED YOUTUBE"
-                  title="FROM YOUR YOUTUBE LIKES"
-                  tracks={personalLiked}
-                  contextQuery="youtube liked songs"
+                  eyebrow={`MACHINE LEARNING MIX${
+                    ml?.mood ? ` // ${String(ml.mood).toUpperCase()}` : ''
+                  }`}
+                  title={
+                    ml?.seed
+                      ? `SMART PICKS // LIKE ${String(ml.seed.title || '')
+                          .slice(0, 24)
+                          .toUpperCase()}`
+                      : 'SMART PICKS // YOUR TASTE'
+                  }
+                  tracks={mlTracks}
+                  contextQuery={`ml picks ${ml?.mood || ''}`}
                   accentColor="#facc15"
+                  onRefresh={() => loadPersonalized(true)}
                 />
               )}
 
-              {personal.becauseSeed && personal.recommendations?.length > 0 && (
-                <TrackCardRow
-                  eyebrow="BECAUSE YOU LIKED"
-                  title={personal.becauseSeed.title}
-                  tracks={personal.recommendations}
-                  contextQuery={`because you liked ${personal.becauseSeed.title}`}
-                  accentColor="#e5e7eb"
-                />
-              )}
+              {personal?.youtubeConnected ? (
+                <>
+                  {personalLiked.length > 0 && (
+                    <TrackCardRow
+                      eyebrow="CONNECTED YOUTUBE"
+                      title="FROM YOUR YOUTUBE LIKES"
+                      tracks={personalLiked}
+                      contextQuery="youtube liked songs"
+                      accentColor="#facc15"
+                    />
+                  )}
 
-              {personal.recentlyPlayed?.length > 0 && (
-                <TrackCardRow
-                  eyebrow="JUMP BACK IN"
-                  title="RECENTLY PLAYED"
-                  tracks={personal.recentlyPlayed}
-                  contextQuery="recently played"
-                  accentColor="#fde047"
-                />
+                  {personal.becauseSeed &&
+                    personal.recommendations?.length > 0 && (
+                      <TrackCardRow
+                        eyebrow="BECAUSE YOU LIKED"
+                        title={personal.becauseSeed.title}
+                        tracks={personal.recommendations}
+                        contextQuery={`because you liked ${personal.becauseSeed.title}`}
+                        accentColor="#e5e7eb"
+                      />
+                    )}
+
+                  {personal.recentlyPlayed?.length > 0 && (
+                    <TrackCardRow
+                      eyebrow="JUMP BACK IN"
+                      title="RECENTLY PLAYED"
+                      tracks={personal.recentlyPlayed}
+                      contextQuery="recently played"
+                      accentColor="#fde047"
+                    />
+                  )}
+                </>
+              ) : (
+                <div className="yt-connect-card">
+                  <div className="yt-connect-info">
+                    <div className="section-eyebrow">PERSONALIZED HOME</div>
+                    <h2>SYNC YOUR YOUTUBE LIKES &amp; PICKS</h2>
+                    <p className="muted">
+                      Connect your Google account to show your YouTube liked
+                      videos and recommendations right on your home wall.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="google-btn yt-connect-btn"
+                    onClick={() => googleConnect()}
+                  >
+                    <IconGoogle size={18} />
+                    <span>CONNECT YOUTUBE</span>
+                  </button>
+                </div>
               )}
             </>
-          ) : (
-            <div className="yt-connect-card">
-              <div className="yt-connect-info">
-                <div className="section-eyebrow">PERSONALIZED HOME</div>
-                <h2>SYNC YOUR YOUTUBE LIKES &amp; PICKS</h2>
-                <p className="muted">
-                  Connect your Google account to show your YouTube liked videos
-                  and recommendations right on your home wall.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                className="google-btn yt-connect-btn"
-                onClick={() => googleConnect()}
-              >
-                <IconGoogle size={18} />
-                <span>CONNECT YOUTUBE</span>
-              </button>
-            </div>
           )}
         </div>
       )}
@@ -383,7 +412,9 @@ export default function Discover() {
           <div className="section-head">
             <div>
               <div className="section-eyebrow">MIX TAPES // MADE FOR YOU</div>
-              <h2>{user ? `@${user.username}'S MIX TAPES` : 'DAILY MIX TAPES'}</h2>
+              <h2>
+                {user ? `@${user.username}'S MIX TAPES` : 'DAILY MIX TAPES'}
+              </h2>
             </div>
           </div>
 

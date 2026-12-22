@@ -11,6 +11,7 @@ const adminRouter = require('./routes/admin');
 const lyricsRouter = require('./routes/lyrics');
 const usersRouter = require('./routes/users');
 const youtubeRouter = require('./routes/youtube');
+const mlRouter = require('./routes/ml');
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use('/api/admin', adminRouter);
 app.use('/api/lyrics', lyricsRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/youtube', youtubeRouter);
+app.use('/api/ml', mlRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

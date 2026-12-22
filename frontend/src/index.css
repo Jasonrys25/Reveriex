@@ -3179,3 +3179,25 @@ button.danger:hover {
     right: -4px;
   }
 }
+
+/* ================= ML RECOMMENDATIONS UI ================= */
+.section-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mix-reason {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--yellow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+  opacity: 0.9;
+}
+
+.mix-card-body .mix-sub {
+  -webkit-line-clamp: 1;
+}

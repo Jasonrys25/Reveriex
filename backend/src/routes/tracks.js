@@ -10,6 +10,7 @@ const {
   getTrendingMusic,
   getRelatedTracks,
 } = require('../lib/youtube');
+const { ensureTracksBatch } = require('../lib/trackService');
 
 const router = Router();
 
@@ -18,6 +19,7 @@ router.get('/youtube/trending', async (req, res, next) => {
     const region = String(req.query.region || 'PH').toUpperCase();
     const limit = Math.min(Number(req.query.limit) || 30, 50);
     const data = await getTrendingMusic(region, limit);
+    await ensureTracksBatch(data);
     res.json({ data });
   } catch (err) {
     next(err);
@@ -36,6 +38,7 @@ router.get('/youtube/related', async (req, res, next) => {
       limit,
     });
 
+    await ensureTracksBatch(data);
     res.json({ data });
   } catch (err) {
     next(err);
@@ -49,6 +52,7 @@ router.get('/youtube/search', async (req, res, next) => {
     if (!q) return res.json({ data: [] });
 
     const data = await searchYouTube(q, limit);
+    await ensureTracksBatch(data);
     res.json({ data });
   } catch (err) {
     next(err);

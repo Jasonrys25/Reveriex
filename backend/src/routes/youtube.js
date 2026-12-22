@@ -2,7 +2,10 @@ const { Router } = require('express');
 const axios = require('axios');
 const prisma = require('../lib/prisma');
 const { authRequired } = require('../middleware/auth');
-const { ensureTrack } = require('../lib/trackService');
+const { ensureTrack, ensureTracksBatch } = require('../lib/trackService');
+const { getRelatedTracks } = require('../lib/youtube');
+const feedCache = require('../lib/feedCache');
+const { getRecommendationsForUser } = require('../lib/ml/recommend');
 
 const router = Router();
 router.use(authRequired);
@@ -36,6 +39,259 @@ function cleanPlaylistTitle(ytp) {
   return (raw || 'YouTube Playlist').slice(0, 90);
 }
 
+function normalizeVideoItem(v) {
+  const vid = v.id;
+  const sn = v.snippet || {};
+  const thumbs = sn.thumbnails || {};
+
+  return {
+    audiusId: `youtube:${vid}`,
+    source: 'youtube',
+    youtubeId: vid,
+    title: sn.title || 'Untitled',
+    artist: cleanArtist(sn.channelTitle || 'Unknown Artist'),
+    duration: parseISODuration(v.contentDetails?.duration || 'PT0S'),
+    artworkUrl:
+      thumbs.high?.url ||
+      thumbs.medium?.url ||
+      thumbs.default?.url ||
+      `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+    streamUrl: null,
+  };
+}
+
+function mapDbTrack(t) {
+  if (!t) return null;
+  const audiusId = String(t.audiusId || '');
+  return {
+    audiusId: t.audiusId,
+    source: t.source || (audiusId.startsWith('youtube:') ? 'youtube' : 'audius'),
+    youtubeId:
+      t.youtubeId ||
+      (audiusId.startsWith('youtube:')
+        ? audiusId.replace(/^youtube:/, '')
+        : null),
+    title: t.title,
+    artist: t.artist,
+    duration: t.duration || 0,
+    artworkUrl: t.artworkUrl || null,
+    streamUrl: t.streamUrl || null,
+  };
+}
+
+async function verifyGoogleToken(accessToken) {
+  const [ti, ui] = await Promise.all([
+    axios.get('https://oauth2.googleapis.com/tokeninfo', {
+      params: { access_token: accessToken },
+      timeout: 8000,
+    }),
+    axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 8000,
+    }),
+  ]);
+
+  const tokenInfo = ti.data;
+  const info = ui.data;
+
+  const expectedAud = process.env.GOOGLE_CLIENT_ID;
+  if (expectedAud && tokenInfo.aud && tokenInfo.aud !== expectedAud) {
+    const err = new Error('Google token audience mismatch');
+    err.status = 401;
+    throw err;
+  }
+
+  return { tokenInfo, info };
+}
+
+// POST /api/youtube/connect  { accessToken, expiresIn }
+router.post('/connect', async (req, res, next) => {
+  try {
+    const accessToken = String(req.body?.accessToken || '').trim();
+    const expiresIn = Number(req.body?.expiresIn) || 3600;
+
+    if (!accessToken) {
+      return res.status(400).json({ error: 'Missing Google access token' });
+    }
+
+    let info;
+    try {
+      const verified = await verifyGoogleToken(accessToken);
+      info = verified.info;
+    } catch (err) {
+      return res
+        .status(err.status || 401)
+        .json({ error: err.message || 'Invalid Google token' });
+    }
+
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: {
+        googleAccessToken: accessToken,
+        googleTokenExpiresAt: new Date(Date.now() + expiresIn * 1000),
+        ...(info.sub ? { googleId: info.sub } : {}),
+      },
+    });
+
+    feedCache.remove(req.user.id);
+
+    res.json({ ok: true, youtubeConnected: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/youtube/personalized?refresh=1
+router.get('/personalized', async (req, res, next) => {
+  try {
+    const refresh = req.query.refresh === '1';
+    if (!refresh) {
+      const cached = feedCache.get(req.user.id);
+      if (cached) return res.json({ data: cached });
+    }
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: req.user.id },
+    });
+    if (!dbUser) return res.status(404).json({ error: 'User not found' });
+
+    const tokenValid = !!(
+      dbUser.googleAccessToken &&
+      dbUser.googleTokenExpiresAt &&
+      new Date(dbUser.googleTokenExpiresAt) > new Date()
+    );
+
+    // 1) YouTube Liked Videos (1 quota unit)
+    let ytLiked = [];
+    let youtubeError = '';
+
+    if (tokenValid) {
+      try {
+        const { data } = await axios.get(`${YT_API}/videos`, {
+          params: {
+            part: 'snippet,contentDetails,status',
+            myRating: 'like',
+            maxResults: 25,
+          },
+          headers: { Authorization: `Bearer ${dbUser.googleAccessToken}` },
+          timeout: 8000,
+        });
+
+        ytLiked = (data.items || [])
+          .filter((v) => v.status?.embeddable !== false)
+          .map(normalizeVideoItem);
+
+        if (ytLiked.length) {
+          await ensureTracksBatch(ytLiked);
+        }
+      } catch (err) {
+        youtubeError =
+          err?.response?.data?.error?.message ||
+          'Could not fetch YouTube liked videos';
+      }
+    }
+
+    // 2) Reverie DB signals
+    const [favorites, history] = await Promise.all([
+      prisma.favorite.findMany({
+        where: { userId: dbUser.id },
+        include: { track: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+      prisma.playHistory.findMany({
+        where: { userId: dbUser.id },
+        include: { track: true },
+        orderBy: { playedAt: 'desc' },
+        take: 40,
+      }),
+    ]);
+
+    const favoriteTracks = favorites
+      .map((f) => mapDbTrack(f.track))
+      .filter(Boolean);
+
+    const seenHist = new Set();
+    const recentlyPlayed = [];
+    for (const h of history) {
+      const t = mapDbTrack(h.track);
+      if (!t || seenHist.has(t.audiusId)) continue;
+      seenHist.add(t.audiusId);
+      recentlyPlayed.push(t);
+      if (recentlyPlayed.length >= 12) break;
+    }
+
+    const seenLiked = new Set();
+    const likedCombined = [];
+    for (const t of [...ytLiked, ...favoriteTracks]) {
+      if (!t || seenLiked.has(t.audiusId)) continue;
+      seenLiked.add(t.audiusId);
+      likedCombined.push(t);
+    }
+    const likedPreview = likedCombined.slice(0, 16);
+
+    // 3) Seed for "Because you liked ..." (YouTube related fallback)
+    let seed = likedCombined[0] || recentlyPlayed[0] || null;
+
+    if (!seed) {
+      const plTrack = await prisma.playlistTrack.findFirst({
+        where: { playlist: { userId: dbUser.id } },
+        orderBy: { addedAt: 'desc' },
+        include: { track: true },
+      });
+      if (plTrack?.track) seed = mapDbTrack(plTrack.track);
+    }
+
+    let recommendations = [];
+    let becauseSeed = null;
+
+    if (seed && !refresh) {
+      becauseSeed = seed;
+      try {
+        const related = await getRelatedTracks({
+          videoId: seed.youtubeId || '',
+          query: seed.title || '',
+          artist: seed.artist || '',
+          limit: 14,
+        });
+
+        const exclude = new Set(likedCombined.map((t) => t.audiusId));
+        recommendations = (related || [])
+          .filter((t) => t && !exclude.has(t.audiusId))
+          .slice(0, 12);
+      } catch (_) {}
+    }
+
+    // 4) Machine Learning recommendations (local, zero YouTube quota)
+    let ml = null;
+    try {
+      ml = await getRecommendationsForUser(dbUser.id, {
+        limit: 14,
+        refresh,
+        extraSeedAudiusIds: ytLiked.map((t) => t.audiusId),
+      });
+    } catch (err) {
+      console.error('ML recommend failed:', err.message);
+    }
+
+    const payload = {
+      youtubeConnected: tokenValid,
+      youtubeError,
+      youtubeLiked: ytLiked.slice(0, 14),
+      likedCombined: likedPreview,
+      recommendations,
+      becauseSeed,
+      recentlyPlayed,
+      ml,
+    };
+
+    feedCache.set(dbUser.id, payload);
+    res.json({ data: payload });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/youtube/import-playlists  { accessToken }
 router.post('/import-playlists', async (req, res, next) => {
   try {
@@ -44,28 +300,14 @@ router.post('/import-playlists', async (req, res, next) => {
       return res.status(400).json({ error: 'Missing Google access token' });
     }
 
-    let tokenInfo;
     let info;
     try {
-      const [ti, ui] = await Promise.all([
-        axios.get('https://oauth2.googleapis.com/tokeninfo', {
-          params: { access_token: accessToken },
-          timeout: 8000,
-        }),
-        axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-          timeout: 8000,
-        }),
-      ]);
-      tokenInfo = ti.data;
-      info = ui.data;
-    } catch (_) {
-      return res.status(401).json({ error: 'Invalid or expired Google token' });
-    }
-
-    const expectedAud = process.env.GOOGLE_CLIENT_ID;
-    if (expectedAud && tokenInfo.aud && tokenInfo.aud !== expectedAud) {
-      return res.status(401).json({ error: 'Google token audience mismatch' });
+      const verified = await verifyGoogleToken(accessToken);
+      info = verified.info;
+    } catch (err) {
+      return res
+        .status(err.status || 401)
+        .json({ error: err.message || 'Invalid or expired Google token' });
     }
 
     const dbUser = await prisma.user.findUnique({
@@ -73,7 +315,8 @@ router.post('/import-playlists', async (req, res, next) => {
     });
     if (!dbUser) return res.status(404).json({ error: 'User not found' });
 
-    const sameGoogle = dbUser.googleId && dbUser.googleId === String(info.sub || '');
+    const sameGoogle =
+      dbUser.googleId && dbUser.googleId === String(info.sub || '');
     const sameEmail =
       dbUser.email &&
       dbUser.email.toLowerCase() === String(info.email || '').toLowerCase();
@@ -250,6 +493,8 @@ router.post('/import-playlists', async (req, res, next) => {
       imported.push({ id: playlist.id, name: playlist.name, added });
       totalTracks += added;
     }
+
+    feedCache.remove(dbUser.id);
 
     res.json({
       data: {

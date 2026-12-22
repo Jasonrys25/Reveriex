@@ -10,12 +10,9 @@ function cleanUrl(val) {
   return null;
 }
 
-async function ensureTrack(input) {
-  const raw = input || {};
-
+function normalizeInput(raw) {
   const audiusId =
-    raw.audiusId ||
-    (raw.youtubeId ? `youtube:${raw.youtubeId}` : null);
+    raw.audiusId || (raw.youtubeId ? `youtube:${raw.youtubeId}` : null);
 
   if (!audiusId) {
     const err = new Error('Missing audiusId/youtubeId');
@@ -31,27 +28,54 @@ async function ensureTrack(input) {
     raw.youtubeId ||
     (source === 'youtube' ? idStr.replace(/^youtube:/, '') : null);
 
-  const artworkUrl = cleanUrl(raw.artworkUrl);
-  const streamUrl = cleanUrl(raw.streamUrl);
-
-  const payload = {
+  return {
+    audiusId: idStr,
     source,
     youtubeId: youtubeId ? String(youtubeId) : null,
     title: String(raw.title || 'Untitled').trim() || 'Untitled',
     artist: String(raw.artist || 'Unknown Artist').trim() || 'Unknown Artist',
     duration: Math.max(0, Math.floor(Number(raw.duration) || 0)),
-    artworkUrl,
-    streamUrl,
+    artworkUrl: cleanUrl(raw.artworkUrl),
+    streamUrl: cleanUrl(raw.streamUrl),
   };
+}
+
+async function ensureTrack(input) {
+  const data = normalizeInput(input || {});
+  const { audiusId, ...payload } = data;
 
   return prisma.track.upsert({
-    where: { audiusId: idStr },
+    where: { audiusId },
     update: payload,
-    create: {
-      audiusId: idStr,
-      ...payload,
-    },
+    create: { audiusId, ...payload },
   });
 }
 
-module.exports = { ensureTrack };
+async function ensureTracksBatch(tracks = []) {
+  if (!Array.isArray(tracks) || !tracks.length) return;
+  const rows = [];
+  const seen = new Set();
+
+  for (const raw of tracks) {
+    if (!raw) continue;
+    try {
+      const d = normalizeInput(raw);
+      if (seen.has(d.audiusId)) continue;
+      seen.add(d.audiusId);
+      rows.push(d);
+    } catch (_) {}
+  }
+
+  if (!rows.length) return;
+
+  try {
+    await prisma.track.createMany({
+      data: rows,
+      skipDuplicates: true,
+    });
+  } catch (err) {
+    console.warn('ensureTracksBatch:', err.message);
+  }
+}
+
+module.exports = { ensureTrack, ensureTracksBatch };

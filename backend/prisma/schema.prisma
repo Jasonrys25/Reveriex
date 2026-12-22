@@ -14,20 +14,22 @@ enum UserRole {
 }
 
 model User {
-  id        String        @id @default(cuid())
-  email     String        @unique
-  username  String        @unique
-  password  String?
-  googleId  String?       @unique
-  role      UserRole      @default(USER)
-  avatarUrl String?
-  bio       String?
-  createdAt DateTime      @default(now())
-  playlists Playlist[]
-  favorites Favorite[]
-  history   PlayHistory[]
-  following Follow[]      @relation("Follower")
-  followers Follow[]      @relation("Following")
+  id                   String        @id @default(cuid())
+  email                String        @unique
+  username             String        @unique
+  password             String?
+  googleId             String?       @unique
+  googleAccessToken    String?
+  googleTokenExpiresAt DateTime?
+  role                 UserRole      @default(USER)
+  avatarUrl            String?
+  bio                  String?
+  createdAt            DateTime      @default(now())
+  playlists            Playlist[]
+  favorites            Favorite[]
+  history              PlayHistory[]
+  following            Follow[]      @relation("Follower")
+  followers            Follow[]      @relation("Following")
 }
 
 model Follow {
@@ -55,6 +57,33 @@ model Track {
   playlistItems PlaylistTrack[]
   favorites     Favorite[]
   history       PlayHistory[]
+  embedding     TrackEmbedding?
+}
+
+model TrackEmbedding {
+  trackId   String   @id
+  vector    Float[]
+  mood      String?
+  updatedAt DateTime @updatedAt
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+}
+
+model TrackNeighbor {
+  id         String   @id @default(cuid())
+  trackId    String
+  neighborId String
+  score      Float
+  updatedAt  DateTime @updatedAt
+
+  @@unique([trackId, neighborId])
+  @@index([trackId, score])
+}
+
+model UserRecommendation {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  payload   Json
+  updatedAt DateTime @updatedAt
 }
 
 model Playlist {

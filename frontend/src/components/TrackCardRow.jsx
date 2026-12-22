@@ -17,6 +17,8 @@ export default function TrackCardRow({
   loading = false,
   contextQuery = 'for you',
   accentColor = '#facc15',
+  onRefresh = null,
+  showReason = true,
 }) {
   const { playTrack } = usePlayer();
 
@@ -32,16 +34,29 @@ export default function TrackCardRow({
           </h2>
         </div>
 
-        {tracks.length > 0 && (
-          <button
-            type="button"
-            className="row-action-btn"
-            onClick={() => playTrack(tracks[0], tracks, contextQuery)}
-          >
-            <IconPlay size={14} />
-            <span>Play All</span>
-          </button>
-        )}
+        <div className="section-head-actions">
+          {onRefresh && (
+            <button
+              type="button"
+              className="row-action-btn"
+              onClick={onRefresh}
+              title="Recompute recommendations"
+            >
+              <span>Refresh</span>
+            </button>
+          )}
+
+          {tracks.length > 0 && (
+            <button
+              type="button"
+              className="row-action-btn"
+              onClick={() => playTrack(tracks[0], tracks, contextQuery)}
+            >
+              <IconPlay size={14} />
+              <span>Play All</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (
@@ -53,6 +68,7 @@ export default function TrackCardRow({
               key={t.audiusId || t.youtubeId || idx}
               className="mix-card"
               onClick={() => playTrack(t, tracks, contextQuery)}
+              title={t.reason || t.title}
             >
               <div className="mix-cover-wrap">
                 {artOf(t) ? (
@@ -85,6 +101,9 @@ export default function TrackCardRow({
               <div className="mix-card-body">
                 <div className="mix-title">{t.title}</div>
                 <div className="mix-sub">{t.artist}</div>
+                {showReason && t.reason && (
+                  <div className="mix-reason">{t.reason}</div>
+                )}
               </div>
             </div>
           ))}
