@@ -435,6 +435,74 @@ export default function Discover() {
 
   return (
     <div className="discover-page">
+      <style>{`
+        .yt-connect-card {
+          display: flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 24px !important;
+          flex-wrap: wrap !important;
+          padding: 24px 28px !important;
+          margin: 24px 0 36px !important;
+          border-radius: 20px !important;
+          background: linear-gradient(
+            135deg,
+            rgba(16, 52, 166, 0.28),
+            rgba(214, 40, 57, 0.16),
+            rgba(15, 23, 42, 0.78)
+          ) !important;
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28) !important;
+        }
+        .yt-connect-info {
+          flex: 1 1 320px;
+          min-width: 0;
+        }
+        .yt-connect-info h2 {
+          margin: 6px 0 8px;
+          font-size: 1.45rem;
+          line-height: 1.2;
+        }
+        .yt-connect-info p {
+          margin: 0;
+          max-width: 560px;
+          line-height: 1.55;
+        }
+        .yt-connect-btn {
+          width: auto !important;
+          flex: 0 0 auto !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          gap: 10px !important;
+          padding: 12px 24px !important;
+          border-radius: 999px !important;
+          background: #ffffff !important;
+          color: #0f172a !important;
+          font-weight: 600 !important;
+          font-size: 0.95rem !important;
+          white-space: nowrap !important;
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25) !important;
+          transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+          cursor: pointer;
+        }
+        .yt-connect-btn:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35) !important;
+        }
+        @media (max-width: 720px) {
+          .yt-connect-card {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            padding: 20px !important;
+          }
+          .yt-connect-btn {
+            width: 100% !important;
+          }
+        }
+      `}</style>
+
       {/* SIGNATURE VINYL STAGE */}
       <VinylStage trending={tracks} regionLabel={regionLabel} />
 
