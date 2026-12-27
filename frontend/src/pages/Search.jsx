@@ -239,6 +239,8 @@ export default function Search() {
           border-radius: 18px !important;
           background: rgba(255, 255, 255, 0.045) !important;
           border: 1px solid rgba(255, 255, 255, 0.09) !important;
+          overflow: hidden !important;
+          min-width: 0 !important;
           transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease !important;
         }
         .search-page .people-card:hover {
@@ -252,7 +254,9 @@ export default function Search() {
           gap: 12px !important;
           text-decoration: none !important;
           color: inherit !important;
-          min-width: 0;
+          min-width: 0 !important;
+          width: 100% !important;
+          overflow: hidden !important;
         }
         .search-page .people-avatar {
           width: 48px !important;
@@ -274,26 +278,33 @@ export default function Search() {
           object-fit: cover;
         }
         .search-page .people-info {
-          min-width: 0;
-          flex: 1;
+          min-width: 0 !important;
+          flex: 1 1 auto !important;
+          overflow: hidden !important;
+          max-width: 100% !important;
         }
         .search-page .people-name {
           font-size: 0.98rem;
           font-weight: 600;
           color: #f8fafc;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+          max-width: 100% !important;
         }
         .search-page .people-bio {
           margin-top: 3px;
           font-size: 0.82rem;
           color: #9fb0c7;
           line-height: 1.4;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
+          white-space: normal !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
+          display: -webkit-box !important;
+          -webkit-line-clamp: 2 !important;
+          -webkit-box-orient: vertical !important;
+          overflow: hidden !important;
+          max-width: 100% !important;
         }
         .search-page .people-card-footer {
           display: flex;
@@ -302,13 +313,15 @@ export default function Search() {
           gap: 10px;
           padding-top: 10px;
           border-top: 1px solid rgba(255, 255, 255, 0.07);
+          min-width: 0;
         }
         .search-page .people-counts {
           font-size: 0.78rem;
-          color: #8fa3bf;
+          color: #8fa3bf !important;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          min-width: 0;
         }
         .search-page .people-card .follow-btn {
           width: auto !important;
@@ -324,10 +337,7 @@ export default function Search() {
           color: #fff !important;
           border: 1px solid transparent !important;
           cursor: pointer;
-          transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-        }
-        .search-page .people-card .follow-btn:hover:not(:disabled) {
-          background: #e63946 !important;
+          white-space: nowrap;
         }
         .search-page .people-card .follow-btn.following {
           background: rgba(255, 255, 255, 0.08) !important;

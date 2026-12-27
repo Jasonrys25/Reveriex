@@ -11,10 +11,17 @@ import {
 } from '../components/Icons';
 import { SkeletonUserCards } from '../components/Skeleton';
 
+function followerLabel(n) {
+  return `${n} follower${n === 1 ? '' : 's'}`;
+}
+
 function Avatar({ user, size = 48 }) {
   const initials = (user?.username || '?').slice(0, 2).toUpperCase();
   return (
-    <div className="people-avatar" style={{ width: size, height: size }}>
+    <div
+      className="people-avatar"
+      style={{ width: size, height: size }}
+    >
       {user?.avatarUrl ? (
         <img src={user.avatarUrl} alt={user.username} />
       ) : (
@@ -104,6 +111,121 @@ export default function People() {
 
   return (
     <section className="people-page">
+      <style>{`
+        .people-page .people-grid {
+          display: grid !important;
+          grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)) !important;
+          gap: 14px !important;
+        }
+        .people-page .people-card {
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+          gap: 14px !important;
+          padding: 16px !important;
+          border-radius: 18px !important;
+          background: rgba(255, 255, 255, 0.045) !important;
+          border: 1px solid rgba(255, 255, 255, 0.09) !important;
+          overflow: hidden !important;
+          min-width: 0 !important;
+          transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease !important;
+        }
+        .people-page .people-card:hover {
+          background: rgba(255, 255, 255, 0.07) !important;
+          border-color: rgba(255, 255, 255, 0.18) !important;
+          transform: translateY(-1px);
+        }
+        .people-page .people-link {
+          display: flex !important;
+          align-items: flex-start !important;
+          gap: 12px !important;
+          text-decoration: none !important;
+          color: inherit !important;
+          min-width: 0 !important;
+          width: 100% !important;
+          overflow: hidden !important;
+        }
+        .people-page .people-avatar {
+          width: 52px !important;
+          height: 52px !important;
+          border-radius: 50% !important;
+          overflow: hidden !important;
+          flex-shrink: 0 !important;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(135deg, #1034a6, #d62839);
+          color: #fff;
+          font-weight: 700;
+          font-size: 15px;
+        }
+        .people-page .people-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .people-page .people-info {
+          min-width: 0 !important;
+          flex: 1 1 auto !important;
+          overflow: hidden !important;
+          max-width: 100% !important;
+        }
+        .people-page .people-name {
+          font-size: 0.98rem;
+          font-weight: 600;
+          color: #f8fafc;
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+        }
+        .people-page .people-bio {
+          margin-top: 3px;
+          font-size: 0.82rem;
+          color: #9fb0c7;
+          line-height: 1.4;
+          white-space: normal !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
+          display: -webkit-box !important;
+          -webkit-line-clamp: 2 !important;
+          -webkit-box-orient: vertical !important;
+          overflow: hidden !important;
+        }
+        .people-page .people-counts {
+          margin-top: 5px;
+          font-size: 0.78rem;
+          color: #8fa3bf !important;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .people-page .people-card .follow-btn {
+          width: auto !important;
+          align-self: flex-end;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px !important;
+          border-radius: 999px !important;
+          font-size: 0.8rem !important;
+          font-weight: 600 !important;
+          background: #d62839 !important;
+          color: #fff !important;
+          border: 1px solid transparent !important;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .people-page .people-card .follow-btn.following {
+          background: rgba(255, 255, 255, 0.08) !important;
+          border-color: rgba(255, 255, 255, 0.18) !important;
+          color: #e2e8f0 !important;
+        }
+        .people-page .people-card .follow-btn:disabled {
+          opacity: 0.6;
+          cursor: default;
+        }
+      `}</style>
+
       <div className="section-head">
         <h1 className="heading-with-icon">
           <IconUsers size={24} />
@@ -161,7 +283,7 @@ export default function People() {
           {users.map((u) => (
             <div key={u.id} className="people-card">
               <Link to={`/profile/${u.username}`} className="people-link">
-                <Avatar user={u} size={56} />
+                <Avatar user={u} size={52} />
                 <div className="people-info">
                   <div className="people-name">@{u.username}</div>
                   <div className="people-bio">
@@ -169,7 +291,7 @@ export default function People() {
                   </div>
                   {typeof u.followersCount === 'number' && (
                     <div className="people-counts">
-                      {u.followersCount} followers • {u.followingCount} following
+                      {followerLabel(u.followersCount)} • {u.followingCount ?? 0} following
                     </div>
                   )}
                 </div>
@@ -184,12 +306,12 @@ export default function People() {
                 >
                   {u.isFollowing ? (
                     <>
-                      <IconUserCheck size={16} />
+                      <IconUserCheck size={15} />
                       <span>Following</span>
                     </>
                   ) : (
                     <>
-                      <IconUserPlus size={16} />
+                      <IconUserPlus size={15} />
                       <span>Follow</span>
                     </>
                   )}
