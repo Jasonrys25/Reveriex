@@ -34,6 +34,212 @@ const GENRE_CHIPS = [
   'Lo-fi',
 ];
 
+const MIX_GENRE_COVERS = {
+  pop: {
+    label: 'Pop Hits',
+    cover:
+      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80',
+  },
+  opm: {
+    label: 'OPM & Pinoy Hits',
+    cover:
+      'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=600&q=80',
+  },
+  rap: {
+    label: 'Hip-Hop & Rap',
+    cover:
+      'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80',
+  },
+  chill: {
+    label: 'Chill & Lo-Fi',
+    cover:
+      'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?auto=format&fit=crop&w=600&q=80',
+  },
+  hype: {
+    label: 'Party & Viral Mix',
+    cover:
+      'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=600&q=80',
+  },
+  love: {
+    label: 'Love & Feels',
+    cover:
+      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80',
+  },
+  country: {
+    label: 'Indie & Country',
+    cover:
+      'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&w=600&q=80',
+  },
+};
+
+const GENRE_KEYWORDS = {
+  opm: [
+    'opm',
+    'pinoy',
+    'tagalog',
+    'pilipinas',
+    'manila',
+    'bini',
+    'sb19',
+    'juan karlos',
+    'ben&ben',
+    'moira',
+    'december avenue',
+    'zack tabudlo',
+  ],
+  rap: [
+    'rap',
+    'hip hop',
+    'hip-hop',
+    'trap',
+    'drill',
+    'flow g',
+    'skusta',
+    'ex battalion',
+    'kendrick',
+    'drake',
+    'eminem',
+    'nicki',
+    'travis',
+    'future',
+    'freestyle',
+    'cypher',
+    'bars',
+    'gloc-9',
+  ],
+  chill: [
+    'lofi',
+    'lo-fi',
+    'chill',
+    'relax',
+    'acoustic',
+    'sleep',
+    'soft',
+    'ambient',
+    'coffee',
+    'rain',
+    'dream',
+    'sad',
+    'lonely',
+    'heartbreak',
+    'tears',
+    'cozy',
+    'kundiman',
+  ],
+  hype: [
+    'remix',
+    'party',
+    'club',
+    'bass',
+    'drop',
+    'phonk',
+    'edm',
+    'dance',
+    'mashup',
+    'viral',
+    'tiktok',
+    'dj',
+    'rave',
+    'festival',
+    'sped up',
+  ],
+  love: [
+    'love',
+    'baby',
+    'darling',
+    'kiss',
+    'heart',
+    'sweet',
+    'romance',
+    'beautiful',
+    'forever',
+    'valentine',
+    'mahal',
+    'puso',
+    'romantic',
+  ],
+  country: [
+    'country',
+    'rock',
+    'band',
+    'guitar',
+    'folk',
+    'indie',
+    'metal',
+    'punk',
+  ],
+  pop: [
+    'pop',
+    'hits',
+    'top',
+    'vevo',
+    'singer',
+    'star',
+    'idol',
+    'lany',
+    'taylor',
+    'weeknd',
+    'bruno',
+    'ariana',
+    'dua',
+    'billie',
+    'olivia',
+    'harry',
+    'justin',
+  ],
+};
+
+const FALLBACK_GENRE_ORDER = ['pop', 'opm', 'rap', 'chill', 'hype'];
+
+function detectMixGenre(slice, mixIndex) {
+  const text = slice
+    .map((t) => `${t.title || ''} ${t.artist || ''}`)
+    .join(' ')
+    .toLowerCase();
+
+  let bestGenre = null;
+  let bestScore = 0;
+
+  for (const [genre, words] of Object.entries(GENRE_KEYWORDS)) {
+    let score = 0;
+    for (const w of words) {
+      if (text.includes(w)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestGenre = genre;
+    }
+  }
+
+  const chosen =
+    bestScore > 0
+      ? bestGenre
+      : FALLBACK_GENRE_ORDER[mixIndex % FALLBACK_GENRE_ORDER.length];
+
+  return {
+    genre: chosen,
+    ...MIX_GENRE_COVERS[chosen],
+  };
+}
+
+function makeGenreFallbackSvg(label, color = '#D62839') {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${color}"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+      </defs>
+      <rect width="600" height="600" fill="url(#g)"/>
+      <circle cx="300" cy="250" r="110" fill="rgba(255,255,255,0.12)"/>
+      <text x="300" y="270" text-anchor="middle" font-family="Arial, sans-serif" font-size="86" fill="#fff">♪</text>
+      <text x="300" y="430" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="34" fill="#fff">${label}</text>
+    </svg>
+  `;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
 function artOf(track) {
   if (!track) return '';
   return (
@@ -173,19 +379,22 @@ export default function Discover() {
 
     return [0, 1, 2, 3, 4].map((i) => {
       const slice = tracks.slice(i * 5, i * 5 + 6);
-      const lead = slice[0] || tracks[0];
       const artists = slice
         .map((t) => t.artist)
         .filter(Boolean)
         .slice(0, 3)
         .join(', ');
 
+      const genreInfo = detectMixGenre(slice, i);
+
       return {
         id: `mix-${i + 1}`,
         number: `0${i + 1}`,
         color: MIX_ACCENTS[i],
-        cover: artOf(lead),
-        subtitle: artists || 'Top picks for you',
+        cover: genreInfo.cover,
+        fallbackCover: makeGenreFallbackSvg(genreInfo.label, MIX_ACCENTS[i]),
+        genreLabel: genreInfo.label,
+        subtitle: artists || genreInfo.label,
         tracks: slice.length ? slice : tracks.slice(0, 5),
       };
     });
@@ -480,10 +689,22 @@ export default function Discover() {
                     {mix.cover ? (
                       <img
                         src={mix.cover}
-                        alt={`Mix ${mix.number}`}
+                        alt={mix.genreLabel || `Mix ${mix.number}`}
                         className="mix-cover"
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                        }}
                         onError={(e) => {
-                          e.currentTarget.style.display = 'none';
+                          if (
+                            mix.fallbackCover &&
+                            e.currentTarget.src !== mix.fallbackCover
+                          ) {
+                            e.currentTarget.src = mix.fallbackCover;
+                          } else {
+                            e.currentTarget.style.display = 'none';
+                          }
                         }}
                       />
                     ) : null}
