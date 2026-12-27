@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import { usePlayer } from '../context/PlayerContext';
+import { useToast } from '../components/ToastContext';
 import {
   IconPlay,
   IconMusic,
@@ -35,6 +36,10 @@ function artOf(t) {
   );
 }
 
+function followerLabel(n) {
+  return `${n} follower${n === 1 ? '' : 's'}`;
+}
+
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q') || '';
@@ -42,6 +47,7 @@ export default function Search() {
   const [tab, setTab] = useState(tabParam === 'users' ? 'users' : 'music');
 
   const { playTrack } = usePlayer();
+  const { toast } = useToast();
 
   const [tracks, setTracks] = useState([]);
   const [tracksLoading, setTracksLoading] = useState(false);
@@ -161,21 +167,36 @@ export default function Search() {
   async function toggleFollowUser(u) {
     if (u.isSelf || busyFollowId) return;
     setBusyFollowId(u.id);
+
+    const nextFollowing = !u.isFollowing;
+    const snapshot = users;
+
+    setUsers((prev) =>
+      prev.map((item) =>
+        item.id === u.id
+          ? {
+              ...item,
+              isFollowing: nextFollowing,
+              followersCount:
+                typeof item.followersCount === 'number'
+                  ? Math.max(0, item.followersCount + (nextFollowing ? 1 : -1))
+                  : item.followersCount,
+            }
+          : item
+      )
+    );
+
     try {
-      if (u.isFollowing) {
-        await api.delete(`/users/${encodeURIComponent(u.username)}/follow`);
-      } else {
+      if (nextFollowing) {
         await api.post(`/users/${encodeURIComponent(u.username)}/follow`);
+        toast(`Following @${u.username}`, 'success');
+      } else {
+        await api.delete(`/users/${encodeURIComponent(u.username)}/follow`);
+        toast(`Unfollowed @${u.username}`, 'info');
       }
-      setUsers((prev) =>
-        prev.map((item) =>
-          item.id === u.id
-            ? { ...item, isFollowing: !item.isFollowing }
-            : item
-        )
-      );
     } catch (err) {
-      alert(err?.response?.data?.error || 'Could not update follow');
+      setUsers(snapshot);
+      toast(err?.response?.data?.error || 'Could not update follow', 'error');
     } finally {
       setBusyFollowId(null);
     }
@@ -185,6 +206,140 @@ export default function Search() {
 
   return (
     <section className="search-page">
+      <style>{`
+        .search-page .search-heading {
+          margin: 18px 0 14px;
+        }
+        .search-page .search-heading h2 {
+          font-family: inherit !important;
+          font-style: normal !important;
+          font-weight: 700 !important;
+          font-size: 1.35rem !important;
+          color: #f8fafc !important;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 0;
+          letter-spacing: -0.01em;
+        }
+        .search-page .search-heading h2 span {
+          color: #f8fafc;
+        }
+        .search-page .people-grid {
+          display: grid !important;
+          grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)) !important;
+          gap: 14px !important;
+        }
+        .search-page .people-card {
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+          gap: 14px !important;
+          padding: 16px !important;
+          border-radius: 18px !important;
+          background: rgba(255, 255, 255, 0.045) !important;
+          border: 1px solid rgba(255, 255, 255, 0.09) !important;
+          transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease !important;
+        }
+        .search-page .people-card:hover {
+          background: rgba(255, 255, 255, 0.07) !important;
+          border-color: rgba(255, 255, 255, 0.18) !important;
+          transform: translateY(-1px);
+        }
+        .search-page .people-link {
+          display: flex !important;
+          align-items: flex-start !important;
+          gap: 12px !important;
+          text-decoration: none !important;
+          color: inherit !important;
+          min-width: 0;
+        }
+        .search-page .people-avatar {
+          width: 48px !important;
+          height: 48px !important;
+          border-radius: 50% !important;
+          overflow: hidden !important;
+          flex-shrink: 0 !important;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(135deg, #1034a6, #d62839);
+          color: #fff;
+          font-weight: 700;
+          font-size: 15px;
+        }
+        .search-page .people-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .search-page .people-info {
+          min-width: 0;
+          flex: 1;
+        }
+        .search-page .people-name {
+          font-size: 0.98rem;
+          font-weight: 600;
+          color: #f8fafc;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .search-page .people-bio {
+          margin-top: 3px;
+          font-size: 0.82rem;
+          color: #9fb0c7;
+          line-height: 1.4;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .search-page .people-card-footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding-top: 10px;
+          border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .search-page .people-counts {
+          font-size: 0.78rem;
+          color: #8fa3bf;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .search-page .people-card .follow-btn {
+          width: auto !important;
+          flex: 0 0 auto;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px !important;
+          border-radius: 999px !important;
+          font-size: 0.8rem !important;
+          font-weight: 600 !important;
+          background: #d62839 !important;
+          color: #fff !important;
+          border: 1px solid transparent !important;
+          cursor: pointer;
+          transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        }
+        .search-page .people-card .follow-btn:hover:not(:disabled) {
+          background: #e63946 !important;
+        }
+        .search-page .people-card .follow-btn.following {
+          background: rgba(255, 255, 255, 0.08) !important;
+          border-color: rgba(255, 255, 255, 0.18) !important;
+          color: #e2e8f0 !important;
+        }
+        .search-page .people-card .follow-btn:disabled {
+          opacity: 0.6;
+          cursor: default;
+        }
+      `}</style>
+
       {/* Music / People search type toggle */}
       <div className="search-type-tabs">
         <button
@@ -338,6 +493,7 @@ export default function Search() {
             <div className="people-grid">
               {users.map((u) => {
                 const initials = (u.username || '?').slice(0, 2).toUpperCase();
+                const hasCounts = typeof u.followersCount === 'number';
                 return (
                   <div key={u.id} className="people-card">
                     <Link to={`/profile/${u.username}`} className="people-link">
@@ -353,37 +509,39 @@ export default function Search() {
                         <div className="people-bio">
                           {u.bio || 'Music lover on Reverie'}
                         </div>
-                        {typeof u.followersCount === 'number' && (
-                          <div className="people-counts">
-                            {u.followersCount} followers • {u.followingCount}{' '}
-                            following
-                          </div>
-                        )}
                       </div>
                     </Link>
 
-                    {!u.isSelf && (
-                      <button
-                        type="button"
-                        className={`follow-btn ${
-                          u.isFollowing ? 'following' : ''
-                        }`}
-                        disabled={busyFollowId === u.id}
-                        onClick={() => toggleFollowUser(u)}
-                      >
-                        {u.isFollowing ? (
-                          <>
-                            <IconUserCheck size={16} />
-                            <span>Following</span>
-                          </>
-                        ) : (
-                          <>
-                            <IconUserPlus size={16} />
-                            <span>Follow</span>
-                          </>
-                        )}
-                      </button>
-                    )}
+                    <div className="people-card-footer">
+                      <div className="people-counts">
+                        {hasCounts
+                          ? `${followerLabel(u.followersCount)} • ${u.followingCount ?? 0} following`
+                          : 'Reverie listener'}
+                      </div>
+
+                      {!u.isSelf && (
+                        <button
+                          type="button"
+                          className={`follow-btn ${
+                            u.isFollowing ? 'following' : ''
+                          }`}
+                          disabled={busyFollowId === u.id}
+                          onClick={() => toggleFollowUser(u)}
+                        >
+                          {u.isFollowing ? (
+                            <>
+                              <IconUserCheck size={15} />
+                              <span>Following</span>
+                            </>
+                          ) : (
+                            <>
+                              <IconUserPlus size={15} />
+                              <span>Follow</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
