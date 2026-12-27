@@ -288,7 +288,7 @@ export default function Discover() {
       return;
     }
 
-    const cacheKey = `reverie:personal:v3:${user.id}`;
+    const cacheKey = `reverie:personal:v4:${user.id}`;
     if (!refresh) {
       const cached = readLocalCache(cacheKey, 10 * 60 * 1000);
       if (cached) setPersonal(cached);
@@ -425,6 +425,10 @@ export default function Discover() {
       : region === 'CA'
       ? 'CANADA'
       : region;
+
+  const ytRecommended = Array.isArray(personal?.youtubeRecommended)
+    ? personal.youtubeRecommended
+    : [];
 
   const personalLiked = personal?.youtubeLiked?.length
     ? personal.youtubeLiked
@@ -639,15 +643,24 @@ export default function Discover() {
 
               {personal?.youtubeConnected ? (
                 <>
-                  {personalLiked.length > 0 && (
+                  {ytRecommended.length > 0 ? (
                     <TrackCardRow
                       eyebrow="CONNECTED YOUTUBE"
-                      title="From your YouTube Likes"
+                      title="Recommended from your YouTube"
+                      tracks={ytRecommended}
+                      contextQuery="youtube recommended music"
+                      accentColor="#1034A6"
+                      onRefresh={() => loadPersonalized(true)}
+                    />
+                  ) : personalLiked.length > 0 ? (
+                    <TrackCardRow
+                      eyebrow="CONNECTED YOUTUBE"
+                      title="Music from your YouTube Likes"
                       tracks={personalLiked}
                       contextQuery="youtube liked songs"
                       accentColor="#1034A6"
                     />
-                  )}
+                  ) : null}
 
                   {personal.becauseSeed &&
                     personal.recommendations?.length > 0 && (

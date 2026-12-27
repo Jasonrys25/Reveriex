@@ -15,6 +15,57 @@ const YT_API = 'https://www.googleapis.com/youtube/v3';
 const MAX_PLAYLISTS = 4;
 const MAX_ITEMS_PER_PLAYLIST = 15;
 
+const MUSIC_KEYWORDS = [
+  'official',
+  'music',
+  'lyric',
+  'lyrics',
+  'audio',
+  'remix',
+  'mix',
+  'mv',
+  'vevo',
+  'topic',
+  'ft.',
+  'ft ',
+  'feat',
+  'song',
+  'album',
+  'opm',
+  'rap',
+  'battle',
+  'hip hop',
+  'hip-hop',
+  'rnb',
+  'pop',
+  'rock',
+  'love song',
+  'cover',
+  'performance',
+  'live',
+  'karaoke',
+  'instrumental',
+  'beat',
+  'bass',
+];
+
+const NON_MUSIC_KEYWORDS = [
+  'gameplay',
+  'funny',
+  'prank',
+  'vlog',
+  'reaction',
+  'tifu',
+  'reddit',
+  'podcast',
+  'news',
+  'tutorial',
+  'unboxing',
+  'challenge',
+  'meme',
+  'shorts',
+];
+
 function parseISODuration(iso) {
   const m = (iso || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
   if (!m) return 0;
@@ -37,6 +88,41 @@ function cleanPlaylistTitle(ytp) {
   }
   const raw = String(ytp.snippet?.title || 'YouTube Playlist').trim();
   return (raw || 'YouTube Playlist').slice(0, 90);
+}
+
+function isMusicVideo(v) {
+  const sn = v.snippet || {};
+  const cat = String(sn.categoryId || '');
+  const title = String(sn.title || '').toLowerCase();
+  const channel = String(sn.channelTitle || '').toLowerCase();
+  const dur = parseISODuration(v.contentDetails?.duration || 'PT0S');
+
+  // Exclude Shorts / very short clips
+  if (dur > 0 && dur < 65) return false;
+
+  // Official YouTube Music category
+  if (cat === '10') return true;
+
+  // Label / auto-generated music channels
+  if (
+    channel.includes('vevo') ||
+    channel.endsWith('- topic') ||
+    channel.includes('topic')
+  ) {
+    return true;
+  }
+
+  // Explicit non-music / meme signals
+  if (NON_MUSIC_KEYWORDS.some((b) => title.includes(b))) {
+    return false;
+  }
+
+  // Music keywords in title or channel
+  if (MUSIC_KEYWORDS.some((k) => title.includes(k) || channel.includes(k))) {
+    return true;
+  }
+
+  return false;
 }
 
 function normalizeVideoItem(v) {
@@ -168,15 +254,19 @@ router.get('/personalized', async (req, res, next) => {
           params: {
             part: 'snippet,contentDetails,status',
             myRating: 'like',
-            maxResults: 25,
+            maxResults: 50,
           },
           headers: { Authorization: `Bearer ${dbUser.googleAccessToken}` },
           timeout: 8000,
         });
 
-        ytLiked = (data.items || [])
-          .filter((v) => v.status?.embeddable !== false)
-          .map(normalizeVideoItem);
+        const embeddable = (data.items || []).filter(
+          (v) => v.status?.embeddable !== false
+        );
+        const musicLiked = embeddable.filter(isMusicVideo);
+        const chosen = musicLiked.length ? musicLiked : embeddable;
+
+        ytLiked = chosen.slice(0, 25).map(normalizeVideoItem);
 
         if (ytLiked.length) {
           await ensureTracksBatch(ytLiked);
@@ -226,7 +316,8 @@ router.get('/personalized', async (req, res, next) => {
     }
     const likedPreview = likedCombined.slice(0, 16);
 
-    let seed = likedCombined[0] || recentlyPlayed[0] || null;
+    // Prefer a music YouTube like, then favorite, then recently played
+    let seed = ytLiked[0] || favoriteTracks[0] || recentlyPlayed[0] || null;
 
     if (!seed) {
       const plTrack = await prisma.playlistTrack.findFirst({
@@ -239,6 +330,34 @@ router.get('/personalized', async (req, res, next) => {
 
     let recommendations = [];
     let becauseSeed = null;
+    let youtubeRecommended = [];
+
+    // Actual YouTube video recommendations seeded from your music/YouTube activity
+    const recSeed = ytLiked[0] || favoriteTracks[0] || recentlyPlayed[0] || seed;
+    if (recSeed) {
+      try {
+        const related = await getRelatedTracks({
+          videoId: recSeed.youtubeId || '',
+          query: recSeed.title || '',
+          artist: recSeed.artist || '',
+          limit: 18,
+        });
+
+        const exclude = new Set([
+          ...ytLiked.map((t) => t.audiusId),
+          ...favoriteTracks.map((t) => t.audiusId),
+          ...recentlyPlayed.map((t) => t.audiusId),
+        ]);
+
+        youtubeRecommended = (related || [])
+          .filter((t) => t && !exclude.has(t.audiusId))
+          .slice(0, 14);
+
+        if (youtubeRecommended.length) {
+          await ensureTracksBatch(youtubeRecommended);
+        }
+      } catch (_) {}
+    }
 
     if (seed && !refresh) {
       becauseSeed = seed;
@@ -272,6 +391,7 @@ router.get('/personalized', async (req, res, next) => {
       youtubeConnected: tokenValid,
       youtubeError,
       youtubeLiked: ytLiked.slice(0, 14),
+      youtubeRecommended,
       likedCombined: likedPreview,
       recommendations,
       becauseSeed,
