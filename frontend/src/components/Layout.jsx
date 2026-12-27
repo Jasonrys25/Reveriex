@@ -95,6 +95,73 @@ export default function Layout() {
 
   return (
     <div className={`reverie-shell ${currentTrack ? 'has-track' : 'no-track'} ${isYouTube && currentTrack ? 'has-video' : ''}`}>
+      <style>{`
+        .yt-host.yt-host-center {
+          position: fixed !important;
+          top: 92px !important;
+          left: 50% !important;
+          right: auto !important;
+          bottom: auto !important;
+          transform: translateX(-50%) !important;
+          width: min(680px, 86vw) !important;
+          max-height: calc(100vh - 210px) !important;
+          border-radius: 18px !important;
+          overflow: hidden !important;
+          padding: 0 !important;
+          z-index: 60 !important;
+          display: flex !important;
+          justify-content: center !important;
+          align-items: flex-start !important;
+        }
+        .yt-host.yt-host-center .yt-host-inner {
+          width: 100% !important;
+          max-width: 680px !important;
+          max-height: calc(100vh - 210px) !important;
+          height: auto !important;
+          border-radius: 18px !important;
+          overflow: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+        }
+        .yt-host.yt-host-center .yt-center-topbar {
+          padding: 10px 14px !important;
+          flex-shrink: 0 !important;
+        }
+        .yt-host.yt-host-center .yt-center-title {
+          font-size: 0.92rem !important;
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+          max-width: 100% !important;
+        }
+        .yt-host.yt-host-center .yt-host-video {
+          width: 100% !important;
+          aspect-ratio: 16 / 9 !important;
+          height: auto !important;
+          max-height: 360px !important;
+          min-height: 0 !important;
+        }
+        .yt-host.yt-host-center .yt-host-video iframe,
+        .yt-host.yt-host-center .yt-player-wrap,
+        .yt-host.yt-host-center .yt-player-inner {
+          width: 100% !important;
+          height: 100% !important;
+          min-height: 0 !important;
+        }
+        @media (max-width: 720px) {
+          .yt-host.yt-host-center {
+            top: 76px !important;
+            width: 94vw !important;
+          }
+          .yt-host.yt-host-center .yt-host-inner {
+            max-width: 94vw !important;
+          }
+          .yt-host.yt-host-center .yt-host-video {
+            max-height: 240px !important;
+          }
+        }
+      `}</style>
+
       {/* Ambient background glows */}
       <div className="ambient-bg" aria-hidden="true">
         <span className="ambient-orb orb-a" />
