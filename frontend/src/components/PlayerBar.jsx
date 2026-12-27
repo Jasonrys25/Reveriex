@@ -124,16 +124,15 @@ export default function PlayerBar() {
         }}
       />
 
+      {/* Left: Mini spinning vinyl + info */}
       <div className="player-left">
-        {currentTrack.artworkUrl ? (
-          <img
-            className={`player-art ${isPlaying ? 'playing-art' : ''}`}
-            src={currentTrack.artworkUrl}
-            alt={currentTrack.title}
-          />
-        ) : (
-          <div className="player-art placeholder">♫</div>
-        )}
+        <div className={`mini-vinyl ${isPlaying ? 'spinning' : ''}`}>
+          {currentTrack.artworkUrl ? (
+            <img src={currentTrack.artworkUrl} alt={currentTrack.title} />
+          ) : (
+            <span>♫</span>
+          )}
+        </div>
 
         <div className="player-meta">
           <div className="player-title-row">
@@ -154,6 +153,7 @@ export default function PlayerBar() {
             type="button"
             className={`row-action-btn heart-btn ${liked ? 'liked' : ''}`}
             onClick={handleLike}
+            title={liked ? 'Unlike' : 'Like'}
           >
             <IconHeart size={15} filled={liked} />
             <span>{liked ? 'Liked' : 'Like'}</span>
@@ -161,6 +161,7 @@ export default function PlayerBar() {
         )}
       </div>
 
+      {/* Center: Transport + progress */}
       <div className="player-center">
         <div className="player-buttons">
           <button
@@ -168,11 +169,11 @@ export default function PlayerBar() {
             onClick={toggleShuffle}
             title="Shuffle"
           >
-            <IconShuffle size={18} />
+            <IconShuffle size={17} />
           </button>
 
           <button className="ctrl-btn svg-btn" onClick={playPrev} title="Previous">
-            <IconPrev size={19} />
+            <IconPrev size={18} />
           </button>
 
           <button
@@ -180,11 +181,11 @@ export default function PlayerBar() {
             onClick={togglePlay}
             title={isPlaying ? 'Pause' : 'Play'}
           >
-            {isPlaying ? <IconPause size={22} /> : <IconPlay size={22} />}
+            {isPlaying ? <IconPause size={20} /> : <IconPlay size={20} />}
           </button>
 
           <button className="ctrl-btn svg-btn" onClick={playNext} title="Next">
-            <IconNext size={19} />
+            <IconNext size={18} />
           </button>
 
           <button
@@ -192,7 +193,7 @@ export default function PlayerBar() {
             onClick={cycleRepeat}
             title={`Repeat: ${repeat}`}
           >
-            <IconRepeat size={18} />
+            <IconRepeat size={17} />
             {repeat === 'one' && <span className="repeat-one-badge">1</span>}
           </button>
         </div>
@@ -211,6 +212,7 @@ export default function PlayerBar() {
         </div>
       </div>
 
+      {/* Right: Actions */}
       <div className="player-right">
         <button
           type="button"
@@ -248,8 +250,9 @@ export default function PlayerBar() {
           type="button"
           className="ctrl-btn svg-btn volume-btn"
           onClick={() => setVolume(volume > 0 ? 0 : 1)}
+          title={volume > 0 ? 'Mute' : 'Unmute'}
         >
-          <IconVolume size={19} />
+          <IconVolume size={18} />
         </button>
 
         <input

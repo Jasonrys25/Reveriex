@@ -27,17 +27,6 @@ import {
   IconTrash,
 } from './Icons';
 
-const TICKER_ITEMS = [
-  '★ REVERIE STREET RADIO',
-  'OPM HITS',
-  'PINOY RAP',
-  'HIP HOP',
-  'LO-FI TAPES',
-  'LIVE FROM PH 24/7',
-  'SPRAY THE SOUND',
-  'NO SLEEP // JUST BASS',
-];
-
 function artOf(t) {
   if (!t) return '';
   return (
@@ -105,63 +94,36 @@ export default function Layout() {
   const isCenterVideo = isYouTube && videoMode === 'center';
 
   return (
-    <div className={`reverie-shell ${currentTrack ? 'has-track' : 'no-track'}`}>
-      <div className="street-splatters" aria-hidden="true">
-        <span className="splat s1" />
-        <span className="splat s2" />
-        <span className="splat s3" />
+    <div className={`reverie-shell ${currentTrack ? 'has-track' : 'no-track'} ${isYouTube && currentTrack ? 'has-video' : ''}`}>
+      {/* Ambient background glows */}
+      <div className="ambient-bg" aria-hidden="true">
+        <span className="ambient-orb orb-a" />
+        <span className="ambient-orb orb-b" />
       </div>
 
-      <div className="street-ticker" aria-hidden="true">
-        <div className="ticker-track">
-          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
-            <span key={i} className="ticker-item">
-              {item}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <header className="graffiti-header">
-        <div className="header-spray-bg" aria-hidden="true" />
-
-        <Link to="/" className="graffiti-brand">
-          <div className="brand-stamp">
+      {/* Header */}
+      <header className="vinyl-header">
+        <Link to="/" className="vinyl-brand">
+          <div className="vinyl-brand-badge">
             <img src="/logo.jpg?v=2" alt="Reverie" />
-            <span className="stamp-tape" aria-hidden="true" />
           </div>
-
-          <div className="brand-titles">
-            <span className="brand-tag" data-text="REVERIE">
-              REVERIE
-            </span>
-            <span className="brand-sub">STREET SOUND // PH // EST. 2026</span>
-          </div>
-
-          <div className="header-eq" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
+          <div className="vinyl-brand-text">
+            <span className="vinyl-brand-name">reverie</span>
+            <span className="vinyl-brand-sub">feel every beat</span>
           </div>
         </Link>
 
         <SearchBar />
 
         <div className="header-right">
-          <span className="live-sticker">
-            <span className="live-dot" />
-            ON AIR
-          </span>
-
           <button
             type="button"
-            className={`deck-toggle-btn ${deckOpen ? 'active' : ''}`}
+            className={`glass-pill-btn deck-toggle-btn ${deckOpen ? 'active' : ''}`}
             onClick={() => setDeckOpen((v) => !v)}
-            title="Toggle Queue / Now Playing"
+            title="Queue / Now Playing"
           >
-            <IconHeadphones size={16} />
-            <span>Deck</span>
+            <IconHeadphones size={15} />
+            <span>Queue</span>
           </button>
 
           {user ? (
@@ -181,80 +143,81 @@ export default function Layout() {
                 <span className="chip-username">@{user.username}</span>
                 {user.role === 'ADMIN' && (
                   <span className="chip-admin-icon">
-                    <IconShield size={14} />
+                    <IconShield size={13} />
                   </span>
                 )}
               </Link>
-              <button className="pill-btn icon-pill" onClick={handleLogout}>
-                <IconLogOut size={16} />
+              <button className="glass-pill-btn icon-pill" onClick={handleLogout}>
+                <IconLogOut size={15} />
                 <span className="logout-text">Log out</span>
               </button>
             </>
           ) : (
             <button
-              className="pill-btn primary"
+              className="glass-pill-btn primary"
               onClick={() => navigate('/auth')}
             >
-              Log in
+              Sign in
             </button>
           )}
         </div>
       </header>
 
-      <div className="street-body">
-        <aside className="street-rail" aria-label="Navigation">
-          <NavLink to="/" end className="rail-item" title="Home">
-            <IconHome size={22} />
-            <span>HOME</span>
+      {/* Body: Sidebar + Main */}
+      <div className="vinyl-body">
+        <aside className="vinyl-sidebar" aria-label="Navigation">
+          <NavLink to="/" end className="side-link" title="Home">
+            <IconHome size={19} />
+            <span>Home</span>
           </NavLink>
-          <NavLink to="/search" className="rail-item" title="Search">
-            <IconSearch size={22} />
-            <span>SEARCH</span>
+          <NavLink to="/search" className="side-link" title="Search">
+            <IconSearch size={19} />
+            <span>Search</span>
           </NavLink>
-          <NavLink to="/" end className="rail-item" title="Trending">
-            <IconFlame size={22} />
-            <span>TREND</span>
+          <NavLink to="/" end className="side-link" title="Trending">
+            <IconFlame size={19} />
+            <span>Trending</span>
           </NavLink>
 
           {user && (
             <>
-              <NavLink to="/favorites" className="rail-item" title="Liked">
-                <IconHeart size={22} />
-                <span>LIKED</span>
+              <NavLink to="/favorites" className="side-link" title="Liked">
+                <IconHeart size={19} />
+                <span>Liked</span>
               </NavLink>
-              <NavLink to="/playlists" className="rail-item" title="Playlists">
-                <IconFolder size={22} />
-                <span>LISTS</span>
+              <NavLink to="/playlists" className="side-link" title="Playlists">
+                <IconFolder size={19} />
+                <span>Playlists</span>
               </NavLink>
-              <NavLink to="/people" className="rail-item" title="People">
-                <IconUsers size={22} />
-                <span>PEOPLE</span>
+              <NavLink to="/people" className="side-link" title="People">
+                <IconUsers size={19} />
+                <span>People</span>
               </NavLink>
-              <NavLink to="/profile" className="rail-item" title="Profile">
-                <IconUser size={22} />
-                <span>PROFILE</span>
+              <NavLink to="/profile" className="side-link" title="Profile">
+                <IconUser size={19} />
+                <span>Profile</span>
               </NavLink>
             </>
           )}
 
           {user?.role === 'ADMIN' && (
-            <NavLink to="/admin" className="rail-item" title="Admin">
-              <IconShield size={22} />
-              <span>ADMIN</span>
+            <NavLink to="/admin" className="side-link" title="Admin">
+              <IconShield size={19} />
+              <span>Admin</span>
             </NavLink>
           )}
 
           {user && playlists.length > 0 && (
-            <div className="rail-playlists">
-              <div className="rail-divider">TAPES</div>
+            <div className="side-playlists">
+              <div className="side-divider">PLAYLISTS</div>
               {playlists.slice(0, 8).map((p) => (
                 <Link
                   key={p.id}
                   to={`/playlists/${p.id}`}
-                  className="rail-playlist-link"
+                  className="side-playlist-link"
                   title={p.name}
                 >
-                  <IconMusic size={14} />
+                  <IconMusic size={13} />
                   <span>{p.name}</span>
                 </Link>
               ))}
@@ -262,13 +225,14 @@ export default function Layout() {
           )}
         </aside>
 
-        <main className="canvas-panel">
-          <div className="canvas-scroll">
+        <main className="vinyl-canvas">
+          <div className="vinyl-canvas-scroll">
             <Outlet />
           </div>
         </main>
       </div>
 
+      {/* Deck Drawer */}
       {deckOpen && (
         <div className="deck-backdrop" onClick={() => setDeckOpen(false)} />
       )}
@@ -276,9 +240,7 @@ export default function Layout() {
       <aside className={`deck-drawer ${deckOpen ? 'open' : ''}`}>
         <div className="deck-header">
           <div>
-            <div className="deck-eyebrow">
-              NOW SPINNING // DECK {queue.length > 0 ? `(${queue.length})` : ''}
-            </div>
+            <div className="deck-eyebrow">NOW SPINNING</div>
             <div className="deck-title">
               {currentTrack ? currentTrack.title : 'No Track Loaded'}
             </div>
@@ -287,7 +249,7 @@ export default function Layout() {
             type="button"
             className="deck-close-btn"
             onClick={() => setDeckOpen(false)}
-            title="Close Deck"
+            title="Close Queue"
           >
             <IconClose size={18} />
           </button>
@@ -308,14 +270,14 @@ export default function Layout() {
             {isYouTube && (
               <button
                 type="button"
-                className={`row-action-btn center-video-btn ${
+                className={`glass-pill-btn center-video-btn ${
                   isCenterVideo ? 'active' : ''
                 }`}
                 onClick={() =>
                   setVideoMode(isCenterVideo ? 'sidebar' : 'center')
                 }
               >
-                <IconVideo size={16} />
+                <IconVideo size={15} />
                 <span>
                   {isCenterVideo ? 'Sidebar Video' : 'Watch Video Center'}
                 </span>
@@ -324,7 +286,7 @@ export default function Layout() {
 
             <div className="deck-queue-full">
               <div className="queue-label">
-                QUEUE // {queue.length} TRACKS
+                QUEUE — {queue.length} TRACKS
               </div>
 
               {queue.map((t, i) => {
@@ -338,7 +300,7 @@ export default function Layout() {
                       type="button"
                       className="queue-row-main"
                       onClick={() => playFromQueue(i)}
-                      title="Jump to this track"
+                      title="Jump to track"
                     >
                       {thumb ? (
                         <img
@@ -382,7 +344,7 @@ export default function Layout() {
                         type="button"
                         className="queue-remove-btn"
                         onClick={() => removeFromQueue(i)}
-                        title="Remove from queue"
+                        title="Remove"
                       >
                         <IconTrash size={13} />
                       </button>
@@ -394,12 +356,13 @@ export default function Layout() {
           </div>
         ) : (
           <div className="deck-empty">
-            <IconHeadphones size={38} />
-            <p>Pick a track from the wall to load the deck.</p>
+            <IconHeadphones size={36} />
+            <p>Pick an album from the shelf to start spinning.</p>
           </div>
         )}
       </aside>
 
+      {/* Persistent YouTube Player Host */}
       <div
         className={`yt-host ${
           !isYouTube
@@ -454,25 +417,26 @@ export default function Layout() {
         </div>
       </div>
 
+      {/* Mobile Bottom Nav */}
       <nav className="mobile-bottom-nav">
         <NavLink to="/" end className="mobile-nav-item">
-          <IconHome size={21} />
+          <IconHome size={20} />
           <span>Home</span>
         </NavLink>
         <NavLink to="/search" className="mobile-nav-item">
-          <IconSearch size={21} />
+          <IconSearch size={20} />
           <span>Search</span>
         </NavLink>
         <NavLink to={user ? '/playlists' : '/auth'} className="mobile-nav-item">
-          <IconFolder size={21} />
+          <IconFolder size={20} />
           <span>Lists</span>
         </NavLink>
         <NavLink to={user ? '/favorites' : '/auth'} className="mobile-nav-item">
-          <IconHeart size={21} />
+          <IconHeart size={20} />
           <span>Liked</span>
         </NavLink>
         <NavLink to={user ? '/profile' : '/auth'} className="mobile-nav-item">
-          <IconUser size={21} />
+          <IconUser size={20} />
           <span>Profile</span>
         </NavLink>
       </nav>
