@@ -18,7 +18,22 @@ import {
 } from '../components/Icons';
 import { SkeletonTrackRow, SkeletonMixRow } from '../components/Skeleton';
 
-const MIX_ACCENTS = ['#D62839', '#7285A5', '#9FB0C7', '#1034A6', '#E63946'];
+const GRADIENTS = {
+  scarlet: 'linear-gradient(135deg, #D62839 0%, #E63946 55%, #FF5A67 100%)',
+  scarletDeep: 'linear-gradient(135deg, #B71C2C 0%, #E63946 55%, #FF7A85 100%)',
+  blue: 'linear-gradient(135deg, #0A2A8A 0%, #1034A6 45%, #2A4FC7 100%)',
+  stone: 'linear-gradient(135deg, #4A5E82 0%, #7285A5 55%, #9FB0C7 100%)',
+  lightStone: 'linear-gradient(135deg, #9FB0C7 0%, #C4D3E5 100%)',
+  glass: 'linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 100%)',
+};
+
+const MIX_ACCENTS = [
+  GRADIENTS.scarlet,
+  GRADIENTS.stone,
+  GRADIENTS.lightStone,
+  GRADIENTS.blue,
+  GRADIENTS.scarletDeep,
+];
 
 const GENRE_CHIPS = [
   'OPM Hits',
@@ -222,17 +237,17 @@ function detectMixGenre(slice, mixIndex) {
   };
 }
 
-function makeGenreFallbackSvg(label, color = '#D62839') {
+function makeGenreFallbackSvg(label, colorA = '#D62839', colorB = '#0f172a') {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
       <defs>
         <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${color}"/>
-          <stop offset="100%" stop-color="#0f172a"/>
+          <stop offset="0%" stop-color="${colorA}"/>
+          <stop offset="100%" stop-color="${colorB}"/>
         </linearGradient>
       </defs>
       <rect width="600" height="600" fill="url(#g)"/>
-      <circle cx="300" cy="250" r="110" fill="rgba(255,255,255,0.12)"/>
+      <circle cx="300" cy="250" r="110" fill="rgba(255,255,255,0.14)"/>
       <text x="300" y="270" text-anchor="middle" font-family="Arial, sans-serif" font-size="86" fill="#fff">♪</text>
       <text x="300" y="430" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="34" fill="#fff">${label}</text>
     </svg>
@@ -433,7 +448,7 @@ export default function Discover() {
         number: `0${i + 1}`,
         color: MIX_ACCENTS[i],
         cover: genreInfo.cover,
-        fallbackCover: makeGenreFallbackSvg(genreInfo.label, MIX_ACCENTS[i]),
+        fallbackCover: makeGenreFallbackSvg(genreInfo.label),
         genreLabel: genreInfo.label,
         subtitle: artists || genreInfo.label,
         tracks: slice.length ? slice : tracks.slice(0, 5),
@@ -511,12 +526,12 @@ export default function Discover() {
           border-radius: 20px !important;
           background: linear-gradient(
             135deg,
-            rgba(16, 52, 166, 0.28),
-            rgba(214, 40, 57, 0.16),
-            rgba(15, 23, 42, 0.78)
+            rgba(16, 52, 166, 0.42) 0%,
+            rgba(214, 40, 57, 0.28) 55%,
+            rgba(15, 23, 42, 0.85) 100%
           ) !important;
-          border: 1px solid rgba(255, 255, 255, 0.12) !important;
-          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28) !important;
+          border: 1px solid rgba(255, 255, 255, 0.14) !important;
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
         }
         .yt-connect-info {
           flex: 1 1 320px;
@@ -541,18 +556,22 @@ export default function Discover() {
           gap: 10px !important;
           padding: 12px 24px !important;
           border-radius: 999px !important;
-          background: #ffffff !important;
+          background: linear-gradient(135deg, #FFFFFF 0%, #E8EEF7 60%, #C4D3E5 100%) !important;
           color: #0f172a !important;
           font-weight: 600 !important;
           font-size: 0.95rem !important;
           white-space: nowrap !important;
-          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25) !important;
+          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
           transition: transform 0.15s ease, box-shadow 0.15s ease !important;
           cursor: pointer;
         }
         .yt-connect-btn:hover {
           transform: translateY(-1px);
-          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35) !important;
+          background: linear-gradient(135deg, #FFFFFF 0%, #F4F8FF 60%, #D6E3F2 100%) !important;
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+        }
+        .discover-page .mix-badge {
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
         }
         @media (max-width: 720px) {
           .yt-connect-card {
@@ -695,7 +714,7 @@ export default function Discover() {
                   }
                   tracks={mlTracks}
                   contextQuery={`ml picks ${ml?.mood || ''}`}
-                  accentColor="#D62839"
+                  accentColor={GRADIENTS.scarlet}
                   onRefresh={() => loadPersonalized(true)}
                 />
               )}
@@ -708,7 +727,7 @@ export default function Discover() {
                       title="Recommended from your YouTube"
                       tracks={ytRecommended}
                       contextQuery="youtube recommended music"
-                      accentColor="#1034A6"
+                      accentColor={GRADIENTS.blue}
                       onRefresh={() => loadPersonalized(true)}
                     />
                   ) : personalLiked.length > 0 ? (
@@ -717,7 +736,7 @@ export default function Discover() {
                       title="Music from your YouTube Likes"
                       tracks={personalLiked}
                       contextQuery="youtube liked songs"
-                      accentColor="#1034A6"
+                      accentColor={GRADIENTS.blue}
                     />
                   ) : null}
 
@@ -728,7 +747,7 @@ export default function Discover() {
                         title={personal.becauseSeed.title}
                         tracks={personal.recommendations}
                         contextQuery={`because you liked ${personal.becauseSeed.title}`}
-                        accentColor="#7285A5"
+                        accentColor={GRADIENTS.stone}
                       />
                     )}
 
@@ -738,7 +757,7 @@ export default function Discover() {
                       title="Recently Played"
                       tracks={personal.recentlyPlayed}
                       contextQuery="recently played"
-                      accentColor="#9FB0C7"
+                      accentColor={GRADIENTS.lightStone}
                     />
                   )}
                 </>
@@ -883,7 +902,11 @@ export default function Discover() {
 
                     <span
                       className="mix-badge"
-                      style={{ background: mix.color, color: '#fff' }}
+                      style={{
+                        background: mix.color,
+                        color: '#fff',
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+                      }}
                     >
                       MIX {mix.number}
                     </span>

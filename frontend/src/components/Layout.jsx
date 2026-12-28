@@ -96,6 +96,99 @@ export default function Layout() {
   return (
     <div className={`reverie-shell ${currentTrack ? 'has-track' : 'no-track'} ${isYouTube && currentTrack ? 'has-video' : ''}`}>
       <style>{`
+        /* === GLOBAL GRADIENT BUTTONS === */
+        .hero-play-btn,
+        .play-circle,
+        .vinyl-play-btn,
+        .vinyl-play-btn:hover,
+        .auth-form button[type="submit"],
+        .auth-page button[type="submit"],
+        .google-btn,
+        .btn-animated {
+          background: linear-gradient(135deg, #D62839 0%, #E63946 55%, #FF5A67 100%) !important;
+          box-shadow: 0 8px 22px rgba(214, 40, 57, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+          border: none !important;
+          color: #fff !important;
+          transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease !important;
+        }
+        .hero-play-btn:hover,
+        .play-circle:hover,
+        .vinyl-play-btn:hover,
+        .auth-form button[type="submit"]:hover,
+        .auth-page button[type="submit"]:hover,
+        .btn-animated:hover {
+          background: linear-gradient(135deg, #E63946 0%, #FF5A67 55%, #FF7A85 100%) !important;
+          box-shadow: 0 12px 28px rgba(230, 57, 70, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+          transform: translateY(-1px);
+        }
+        .hero-play-btn:active,
+        .play-circle:active,
+        .vinyl-play-btn:active {
+          transform: translateY(0);
+        }
+
+        /* Follow buttons (global fallback for Profile and any other place) */
+        .follow-btn {
+          background: linear-gradient(135deg, #D62839 0%, #E63946 55%, #FF5A67 100%) !important;
+          color: #fff !important;
+          border: 1px solid transparent !important;
+          box-shadow: 0 6px 16px rgba(214, 40, 57, 0.3) !important;
+        }
+        .follow-btn:hover:not(:disabled) {
+          background: linear-gradient(135deg, #E63946 0%, #FF5A67 55%, #FF7A85 100%) !important;
+          box-shadow: 0 8px 20px rgba(230, 57, 70, 0.42) !important;
+        }
+        .follow-btn.following {
+          background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.2) !important;
+          color: #e2e8f0 !important;
+          box-shadow: none !important;
+        }
+
+        /* Liked / active heart state */
+        .row-action-btn.heart-btn.liked,
+        .lyrics-fs-icon-btn.heart-btn.liked {
+          background: linear-gradient(135deg, #D62839 0%, #E63946 55%, #FF5A67 100%) !important;
+          border-color: transparent !important;
+          color: #fff !important;
+          box-shadow: 0 4px 12px rgba(214, 40, 57, 0.32) !important;
+        }
+
+        /* Primary glass pill (Sign in button in header) */
+        .glass-pill-btn.primary {
+          background: linear-gradient(135deg, #0A2A8A 0%, #1034A6 45%, #2A4FC7 100%) !important;
+          color: #fff !important;
+          border: 1px solid rgba(255, 255, 255, 0.14) !important;
+          box-shadow: 0 6px 18px rgba(16, 52, 166, 0.35) !important;
+        }
+        .glass-pill-btn.primary:hover {
+          background: linear-gradient(135deg, #1034A6 0%, #2A4FC7 45%, #4A6BE0 100%) !important;
+        }
+
+        /* Google connect button (used in Discover / Auth) */
+        .google-btn {
+          background: linear-gradient(135deg, #FFFFFF 0%, #E8EEF7 100%) !important;
+          color: #0f172a !important;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25) !important;
+        }
+        .google-btn:hover {
+          background: linear-gradient(135deg, #FFFFFF 0%, #F4F8FF 100%) !important;
+        }
+
+        /* Active nav / pill accents */
+        .side-link.active,
+        .side-link:hover,
+        .filter-pill.active,
+        .search-type-tab.active,
+        .genre-chip.active {
+          background: linear-gradient(135deg, rgba(16, 52, 166, 0.55) 0%, rgba(214, 40, 57, 0.35) 100%) !important;
+          border-color: rgba(255, 255, 255, 0.18) !important;
+        }
+
+        /* Play-circle icon stays white on gradient */
+        .play-circle svg { color: #fff !important; }
+
+        /* Video deck center modal */
         .yt-host.yt-host-center {
           position: fixed !important;
           top: 92px !important;
@@ -112,6 +205,9 @@ export default function Layout() {
           display: flex !important;
           justify-content: center !important;
           align-items: flex-start !important;
+          background: linear-gradient(160deg, #0B1530 0%, #1034A6 55%, #3A1B2B 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+          box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6) !important;
         }
         .yt-host.yt-host-center .yt-host-inner {
           width: 100% !important;
@@ -126,6 +222,7 @@ export default function Layout() {
         .yt-host.yt-host-center .yt-center-topbar {
           padding: 10px 14px !important;
           flex-shrink: 0 !important;
+          background: linear-gradient(180deg, rgba(11, 21, 48, 0.95) 0%, rgba(11, 21, 48, 0.65) 100%) !important;
         }
         .yt-host.yt-host-center .yt-center-title {
           font-size: 0.92rem !important;

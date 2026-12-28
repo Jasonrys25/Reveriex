@@ -2,6 +2,9 @@ import { usePlayer } from '../context/PlayerContext';
 import { IconMusic, IconPlay } from './Icons';
 import { SkeletonMixRow } from './Skeleton';
 
+const DEFAULT_ACCENT =
+  'linear-gradient(135deg, #D62839 0%, #E63946 55%, #FF5A67 100%)';
+
 function artOf(t) {
   if (!t) return '';
   return (
@@ -16,13 +19,15 @@ export default function TrackCardRow({
   tracks = [],
   loading = false,
   contextQuery = 'for you',
-  accentColor = '#facc15',
+  accentColor = DEFAULT_ACCENT,
   onRefresh = null,
   showReason = true,
 }) {
   const { playTrack } = usePlayer();
 
   if (!loading && (!tracks || tracks.length === 0)) return null;
+
+  const accent = accentColor || DEFAULT_ACCENT;
 
   return (
     <div className="section-block">
@@ -88,7 +93,11 @@ export default function TrackCardRow({
 
                 <span
                   className="mix-badge"
-                  style={{ background: accentColor, color: '#111' }}
+                  style={{
+                    background: accent,
+                    color: '#fff',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+                  }}
                 >
                   PLAY
                 </span>
