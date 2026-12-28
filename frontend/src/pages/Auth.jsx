@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
+import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import {
   IconEye,
@@ -80,17 +81,28 @@ export default function Auth() {
       try {
         await loginWithGoogle(accessToken, tokenResponse.expires_in);
 
-        setGoogleStatus('Importing your YouTube Music playlists...');
+        // Only auto-import playlists on first connect (when user has no playlists yet).
+        let existingCount = 0;
         try {
-          const summary = await importYoutubePlaylists(accessToken);
-          if (summary?.totalTracks > 0) {
-            setGoogleStatus(
-              `Imported ${summary.totalTracks} tracks from ${summary.playlists?.length || 0} playlist(s)`
-            );
-          } else {
+          const { data } = await api.get('/playlists');
+          existingCount = Array.isArray(data?.data) ? data.data.length : 0;
+        } catch (_) {}
+
+        if (existingCount === 0) {
+          setGoogleStatus('Importing your YouTube Music playlists...');
+          try {
+            const summary = await importYoutubePlaylists(accessToken);
+            if (summary?.totalTracks > 0) {
+              setGoogleStatus(
+                `Imported ${summary.totalTracks} tracks from ${summary.playlists?.length || 0} playlist(s)`
+              );
+            } else {
+              setGoogleStatus('Signed in with Google!');
+            }
+          } catch (_) {
             setGoogleStatus('Signed in with Google!');
           }
-        } catch (_) {
+        } else {
           setGoogleStatus('Signed in with Google!');
         }
 
@@ -174,7 +186,8 @@ export default function Auth() {
           </button>
 
           <p className="google-hint">
-            Signs you in and automatically imports your YouTube Music playlists.
+            Signs you in with Google. You can import YouTube playlists anytime
+            from your Profile.
           </p>
 
           <div className="auth-divider">

@@ -241,10 +241,10 @@ export default function Layout() {
             <IconSearch size={19} />
             <span>Search</span>
           </NavLink>
-          <NavLink to="/" end className="side-link" title="Trending">
+          <Link to="/#trending" className="side-link" title="Trending">
             <IconFlame size={19} />
             <span>Trending</span>
-          </NavLink>
+          </Link>
 
           {user && (
             <>
@@ -255,6 +255,10 @@ export default function Layout() {
               <NavLink to="/playlists" className="side-link" title="Playlists">
                 <IconFolder size={19} />
                 <span>Playlists</span>
+              </NavLink>
+              <NavLink to="/history" className="side-link" title="History">
+                <IconHeadphones size={19} />
+                <span>History</span>
               </NavLink>
               <NavLink to="/people" className="side-link" title="People">
                 <IconUsers size={19} />

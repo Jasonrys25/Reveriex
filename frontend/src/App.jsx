@@ -10,6 +10,7 @@ import Search from './pages/Search';
 import Playlists from './pages/Playlists';
 import PlaylistDetail from './pages/PlaylistDetail';
 import Favorites from './pages/Favorites';
+import History from './pages/History';
 import Auth from './pages/Auth';
 import Admin from './pages/Admin';
 import People from './pages/People';
@@ -71,6 +72,14 @@ export default function App() {
                       }
                     />
                     <Route
+                      path="history"
+                      element={
+                        <Protected>
+                          <History />
+                        </Protected>
+                      }
+                    />
+                    <Route
                       path="people"
                       element={
                         <Protected>
@@ -102,6 +111,7 @@ export default function App() {
                         </AdminProtected>
                       }
                     />
+                    <Route path="*" element={<Navigate to="/" replace />} />
                   </Route>
                 </Routes>
               </BrowserRouter>

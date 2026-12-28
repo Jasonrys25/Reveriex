@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import { usePlayer } from '../context/PlayerContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ToastContext';
 import {
   IconPlay,
@@ -47,7 +48,9 @@ export default function Search() {
   const [tab, setTab] = useState(tabParam === 'users' ? 'users' : 'music');
 
   const { playTrack } = usePlayer();
+  const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [tracks, setTracks] = useState([]);
   const [tracksLoading, setTracksLoading] = useState(false);
@@ -165,6 +168,11 @@ export default function Search() {
   }
 
   async function toggleFollowUser(u) {
+    if (!user) {
+      toast('Log in to follow people', 'info');
+      navigate('/auth');
+      return;
+    }
     if (u.isSelf || busyFollowId) return;
     setBusyFollowId(u.id);
 

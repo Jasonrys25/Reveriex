@@ -60,8 +60,14 @@ router.post('/', async (req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     const playlist = await prisma.playlist.findFirst({
-      where: { id: req.params.id, userId: req.user.id },
+      where: {
+        id: req.params.id,
+        OR: [{ userId: req.user.id }, { isPublic: true }],
+      },
       include: {
+        user: {
+          select: { id: true, username: true, avatarUrl: true },
+        },
         items: {
           orderBy: { position: 'asc' },
           include: { track: true },
@@ -69,7 +75,9 @@ router.get('/:id', async (req, res, next) => {
       },
     });
 
-    if (!playlist) return res.status(404).json({ error: 'Playlist not found' });
+    if (!playlist) {
+      return res.status(404).json({ error: 'Playlist not found' });
+    }
     res.json({ data: playlist });
   } catch (err) {
     next(err);
@@ -169,8 +177,9 @@ router.delete('/:id/tracks/:audiusId', async (req, res, next) => {
     });
     if (!playlist) return res.status(404).json({ error: 'Playlist not found' });
 
+    const audiusId = decodeURIComponent(req.params.audiusId);
     const track = await prisma.track.findUnique({
-      where: { audiusId: req.params.audiusId },
+      where: { audiusId },
     });
     if (!track) return res.status(404).json({ error: 'Track not found' });
 

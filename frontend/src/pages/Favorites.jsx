@@ -13,15 +13,24 @@ export default function Favorites() {
   const tracks = favorites
     .map((f) => f.track)
     .filter(Boolean)
-    .map((t) => ({
-      ...t,
-      source: t.source || 'youtube',
-      youtubeId:
+    .map((t) => {
+      const audiusId = String(t.audiusId || '');
+      const source =
+        t.source ||
+        (audiusId.startsWith('youtube:') ? 'youtube' : 'audius');
+      const youtubeId =
         t.youtubeId ||
-        (String(t.audiusId || '').startsWith('youtube:')
-          ? String(t.audiusId).replace(/^youtube:/, '')
-          : null),
-    }));
+        (audiusId.startsWith('youtube:')
+          ? audiusId.replace(/^youtube:/, '')
+          : null);
+
+      return {
+        ...t,
+        audiusId,
+        source,
+        youtubeId: youtubeId || null,
+      };
+    });
 
   async function remove(track) {
     try {

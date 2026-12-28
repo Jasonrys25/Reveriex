@@ -1,4 +1,6 @@
 const { Router } = require('express');
+const prisma = require('../lib/prisma');
+const { authRequired } = require('../middleware/auth');
 const {
   searchTracks,
   getTrendingTracks,
@@ -13,6 +15,32 @@ const {
 const { ensureTracksBatch } = require('../lib/trackService');
 
 const router = Router();
+
+function mapDbTrack(t) {
+  if (!t) return null;
+  const audiusId = String(t.audiusId || '');
+  const source =
+    t.source || (audiusId.startsWith('youtube:') ? 'youtube' : 'audius');
+  const youtubeId =
+    t.youtubeId ||
+    (audiusId.startsWith('youtube:')
+      ? audiusId.replace(/^youtube:/, '')
+      : null);
+
+  return {
+    audiusId,
+    source,
+    youtubeId: youtubeId || null,
+    title: t.title,
+    artist: t.artist,
+    duration: t.duration || 0,
+    artworkUrl:
+      t.artworkUrl ||
+      (youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` : null),
+    streamUrl: t.streamUrl || null,
+    reason: 'From people you follow',
+  };
+}
 
 router.get('/youtube/trending', async (req, res, next) => {
   try {
@@ -77,6 +105,66 @@ router.get('/trending', async (req, res, next) => {
     const limit = Math.min(Number(req.query.limit) || 20, 50);
     const raw = await getTrendingTracks(limit);
     res.json({ data: raw.map(normalizeTrack) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Tracks from people the current user follows (public playlists, favorites, history)
+router.get('/following', authRequired, async (req, res, next) => {
+  try {
+    const follows = await prisma.follow.findMany({
+      where: { followerId: req.user.id },
+      select: { followingId: true },
+      take: 100,
+    });
+    const followingIds = follows.map((f) => f.followingId);
+
+    if (!followingIds.length) {
+      return res.json({ data: [] });
+    }
+
+    const [playlistItems, favorites, history] = await Promise.all([
+      prisma.playlistTrack.findMany({
+        where: {
+          playlist: {
+            userId: { in: followingIds },
+            isPublic: true,
+          },
+        },
+        orderBy: { addedAt: 'desc' },
+        take: 80,
+        include: { track: true },
+      }),
+      prisma.favorite.findMany({
+        where: { userId: { in: followingIds } },
+        orderBy: { createdAt: 'desc' },
+        take: 80,
+        include: { track: true },
+      }),
+      prisma.playHistory.findMany({
+        where: { userId: { in: followingIds } },
+        orderBy: { playedAt: 'desc' },
+        take: 80,
+        include: { track: true },
+      }),
+    ]);
+
+    const seen = new Set();
+    const out = [];
+
+    function pushTrack(track) {
+      const mapped = mapDbTrack(track);
+      if (!mapped || seen.has(mapped.audiusId)) return;
+      seen.add(mapped.audiusId);
+      out.push(mapped);
+    }
+
+    playlistItems.forEach((p) => pushTrack(p.track));
+    favorites.forEach((f) => pushTrack(f.track));
+    history.forEach((h) => pushTrack(h.track));
+
+    res.json({ data: out.slice(0, 30) });
   } catch (err) {
     next(err);
   }

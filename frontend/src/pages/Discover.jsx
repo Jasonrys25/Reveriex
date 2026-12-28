@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
@@ -273,14 +273,55 @@ export default function Discover() {
   const { playTrack } = usePlayer();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [region, setRegion] = useState('PH');
   const [filter, setFilter] = useState('All');
 
+  const [followingTracks, setFollowingTracks] = useState([]);
+  const [followingLoading, setFollowingLoading] = useState(false);
+
   const [personal, setPersonal] = useState(null);
   const [personalLoading, setPersonalLoading] = useState(false);
+
+  useEffect(() => {
+    if (location.hash === '#trending') {
+      setTimeout(() => {
+        const el = document.getElementById('trending');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+  }, [location.hash]);
+
+  useEffect(() => {
+    if (filter !== 'Following') return;
+    if (!user) {
+      setFollowingTracks([]);
+      return;
+    }
+
+    let cancelled = false;
+    setFollowingLoading(true);
+    api
+      .get('/tracks/following')
+      .then(({ data }) => {
+        if (!cancelled) {
+          setFollowingTracks(Array.isArray(data?.data) ? data.data : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFollowingTracks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setFollowingLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filter, user]);
 
   async function loadPersonalized(refresh = false) {
     if (!user) {
@@ -400,14 +441,32 @@ export default function Discover() {
     });
   }, [tracks]);
 
-  const filteredTracks =
-    filter === 'All'
-      ? tracks
-      : tracks.filter((t) =>
-          `${t.title} ${t.artist}`
-            .toLowerCase()
-            .includes(filter.toLowerCase())
-        );
+  const podcastTracks = useMemo(
+    () =>
+      tracks.filter((t) =>
+        /podcast|interview|episode|talk show|radio show|discussion/i.test(
+          `${t.title || ''} ${t.artist || ''}`
+        )
+      ),
+    [tracks]
+  );
+
+  const audiobookTracks = useMemo(
+    () =>
+      tracks.filter((t) =>
+        /audiobook|audio book|sleep story|story time|narration|chapter/i.test(
+          `${t.title || ''} ${t.artist || ''}`
+        )
+      ),
+    [tracks]
+  );
+
+  const displayedTracks = useMemo(() => {
+    if (filter === 'Following') return followingTracks;
+    if (filter === 'Podcasts') return podcastTracks;
+    if (filter === 'Audiobooks') return audiobookTracks;
+    return tracks;
+  }, [filter, followingTracks, podcastTracks, audiobookTracks, tracks]);
 
   const regionLabel =
     region === 'PH'
@@ -710,28 +769,56 @@ export default function Discover() {
       )}
 
       {/* Trending Tracklist */}
-      <div className="section-block">
+      <div className="section-block" id="trending">
         <div className="section-head">
           <div>
             <div className="section-eyebrow">UPDATED LIVE</div>
             <h2 className="heading-with-icon">
               <IconFlame size={18} />
-              <span>Trending in {regionLabel}</span>
+              <span>
+                {filter === 'Following'
+                  ? 'From People You Follow'
+                  : filter === 'Podcasts'
+                  ? 'Podcasts'
+                  : filter === 'Audiobooks'
+                  ? 'Audiobooks'
+                  : `Trending in ${regionLabel}`}
+              </span>
             </h2>
           </div>
         </div>
 
-        {loading && !tracks.length ? (
+        {filter === 'Following' && !user ? (
+          <p className="muted">
+            Log in and follow people to see their public tracks here.
+          </p>
+        ) : filter === 'Following' && followingLoading ? (
           <SkeletonTrackRow count={7} />
+        ) : (loading && !tracks.length && filter !== 'Following' && filter !== 'Podcasts' && filter !== 'Audiobooks') ? (
+          <SkeletonTrackRow count={7} />
+        ) : displayedTracks.length === 0 ? (
+          <p className="muted">
+            {filter === 'Following'
+              ? 'No tracks from people you follow yet. Follow some listeners in People.'
+              : filter === 'Podcasts'
+              ? 'No podcasts found in current feed.'
+              : filter === 'Audiobooks'
+              ? 'No audiobooks found in current feed.'
+              : 'No tracks available right now.'}
+          </p>
         ) : (
           <div className="track-list">
-            {filteredTracks.map((t, idx) => (
+            {displayedTracks.map((t, idx) => (
               <TrackRow
                 key={t.audiusId || t.youtubeId || idx}
                 index={idx + 1}
                 track={t}
-                queue={filteredTracks}
-                contextQuery={`trending music ${region}`}
+                queue={displayedTracks}
+                contextQuery={
+                  filter === 'Following'
+                    ? 'following feed'
+                    : `trending music ${region}`
+                }
               />
             ))}
           </div>

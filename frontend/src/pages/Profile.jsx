@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ToastContext';
@@ -13,6 +14,7 @@ import {
   IconArrowLeft,
   IconFolder,
   IconUsers,
+  IconGoogle,
 } from '../components/Icons';
 import { SkeletonProfile } from '../components/Skeleton';
 
@@ -40,7 +42,7 @@ function fileToCompressedDataUrl(file, maxSize = 240) {
 
 export default function Profile() {
   const { username: routeUsername } = useParams();
-  const { user: me, updateUser } = useAuth();
+  const { user: me, updateUser, importYoutubePlaylists } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -59,6 +61,7 @@ export default function Profile() {
   const [bioText, setBioText] = useState('');
   const [saving, setSaving] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
+  const [importingYt, setImportingYt] = useState(false);
 
   const [avatarUrlInput, setAvatarUrlInput] = useState('');
   const [avatarMsg, setAvatarMsg] = useState('');
@@ -93,6 +96,40 @@ export default function Profile() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetUsername]);
+
+  const importYoutubeLogin = useGoogleLogin({
+    scope:
+      'openid email profile https://www.googleapis.com/auth/youtube.readonly',
+    onSuccess: async (tokenResponse) => {
+      const accessToken = tokenResponse?.access_token;
+      if (!accessToken) {
+        toast('Google did not return an access token', 'error');
+        return;
+      }
+      setImportingYt(true);
+      try {
+        const summary = await importYoutubePlaylists(accessToken);
+        toast(
+          summary?.totalTracks > 0
+            ? `Imported ${summary.totalTracks} tracks from ${summary.playlists?.length || 0} playlist(s)`
+            : 'No YouTube playlists imported',
+          'success'
+        );
+        load();
+      } catch (err) {
+        toast(
+          err?.response?.data?.error || 'Could not import YouTube playlists',
+          'error'
+        );
+      } finally {
+        setImportingYt(false);
+      }
+    },
+    onError: () => {
+      toast('Google import was cancelled or failed', 'error');
+      setImportingYt(false);
+    },
+  });
 
   async function saveAvatarUrl(url) {
     if (!url) return;
@@ -276,6 +313,16 @@ export default function Profile() {
                   <IconUsers size={16} />
                   <span>Search Users</span>
                 </button>
+
+                <button
+                  type="button"
+                  className="row-action-btn"
+                  onClick={() => importYoutubeLogin()}
+                  disabled={importingYt}
+                >
+                  <IconGoogle size={16} />
+                  <span>{importingYt ? 'Importing...' : 'Import YouTube Playlists'}</span>
+                </button>
               </div>
 
               <form onSubmit={onAvatarUrlSubmit} className="avatar-url-form">
@@ -395,23 +442,13 @@ export default function Profile() {
           <div className="playlist-grid">
             {playlists.map((p) => (
               <div key={p.id} className="playlist-card">
-                {isOwn ? (
-                  <Link to={`/playlists/${p.id}`}>
-                    <div className="playlist-card-icon">
-                      <IconMusic size={22} />
-                    </div>
-                    <h3>{p.name}</h3>
-                    <p className="muted">{p._count?.items ?? 0} tracks</p>
-                  </Link>
-                ) : (
-                  <div>
-                    <div className="playlist-card-icon">
-                      <IconMusic size={22} />
-                    </div>
-                    <h3>{p.name}</h3>
-                    <p className="muted">{p._count?.items ?? 0} tracks</p>
+                <Link to={`/playlists/${p.id}`}>
+                  <div className="playlist-card-icon">
+                    <IconMusic size={22} />
                   </div>
-                )}
+                  <h3>{p.name}</h3>
+                  <p className="muted">{p._count?.items ?? 0} tracks</p>
+                </Link>
               </div>
             ))}
           </div>

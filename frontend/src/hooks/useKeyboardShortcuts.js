@@ -46,7 +46,10 @@ export function useKeyboardShortcuts() {
 
       if (key === '/') {
         e.preventDefault();
-        const input = document.querySelector('.graffiti-header .search-pill input');
+        const input =
+          document.querySelector('.vinyl-header .search-pill input') ||
+          document.querySelector('.searchbar-wrap input') ||
+          document.querySelector('input[aria-label*="Search"]');
         if (input) input.focus();
         return;
       }

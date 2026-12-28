@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../components/ToastContext';
 
 export default function Admin() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
@@ -13,21 +15,29 @@ export default function Admin() {
       .then(([s, u]) => {
         setStats(s.data.data);
         setUsers(u.data.data);
+        setError('');
       })
-      .catch((err) => setError(err.response?.data?.error || 'Failed to load admin data'));
+      .catch((err) => {
+        const msg =
+          err.response?.data?.error || 'Failed to load admin data';
+        setError(msg);
+        toast(msg, 'error');
+      });
   }
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function toggleRole(u) {
     const nextRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN';
     try {
       await api.patch(`/admin/users/${u.id}/role`, { role: nextRole });
+      toast(`@${u.username} is now ${nextRole}`, 'success');
       load();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to update role');
+      toast(err.response?.data?.error || 'Failed to update role', 'error');
     }
   }
 
@@ -35,13 +45,14 @@ export default function Admin() {
     if (!window.confirm('Delete this user?')) return;
     try {
       await api.delete(`/admin/users/${id}`);
+      toast('User deleted', 'success');
       load();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete user');
+      toast(err.response?.data?.error || 'Failed to delete user', 'error');
     }
   }
 
-  if (error) return <p className="error">{error}</p>;
+  if (error && !stats) return <p className="error">{error}</p>;
   if (!stats) return <p className="muted">Loading admin panel...</p>;
 
   return (
