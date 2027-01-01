@@ -5,6 +5,7 @@ import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import TrackCardRow from '../components/TrackCardRow';
 import VinylStage from '../components/VinylStage';
+import EmptyState from '../components/EmptyState';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import { useToast } from '../components/ToastContext';
@@ -24,7 +25,6 @@ const GRADIENTS = {
   blue: 'linear-gradient(135deg, #0A2A8A 0%, #1034A6 45%, #2A4FC7 100%)',
   stone: 'linear-gradient(135deg, #4A5E82 0%, #7285A5 55%, #9FB0C7 100%)',
   lightStone: 'linear-gradient(135deg, #9FB0C7 0%, #C4D3E5 100%)',
-  glass: 'linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 100%)',
 };
 
 const MIX_ACCENTS = [
@@ -513,78 +513,6 @@ export default function Discover() {
 
   return (
     <div className="discover-page">
-      <style>{`
-        .yt-connect-card {
-          display: flex !important;
-          flex-direction: row !important;
-          align-items: center !important;
-          justify-content: space-between !important;
-          gap: 24px !important;
-          flex-wrap: wrap !important;
-          padding: 24px 28px !important;
-          margin: 24px 0 36px !important;
-          border-radius: 20px !important;
-          background: linear-gradient(
-            135deg,
-            rgba(16, 52, 166, 0.42) 0%,
-            rgba(214, 40, 57, 0.28) 55%,
-            rgba(15, 23, 42, 0.85) 100%
-          ) !important;
-          border: 1px solid rgba(255, 255, 255, 0.14) !important;
-          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-        }
-        .yt-connect-info {
-          flex: 1 1 320px;
-          min-width: 0;
-        }
-        .yt-connect-info h2 {
-          margin: 6px 0 8px;
-          font-size: 1.45rem;
-          line-height: 1.2;
-        }
-        .yt-connect-info p {
-          margin: 0;
-          max-width: 560px;
-          line-height: 1.55;
-        }
-        .yt-connect-btn {
-          width: auto !important;
-          flex: 0 0 auto !important;
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-          gap: 10px !important;
-          padding: 12px 24px !important;
-          border-radius: 999px !important;
-          background: linear-gradient(135deg, #FFFFFF 0%, #E8EEF7 60%, #C4D3E5 100%) !important;
-          color: #0f172a !important;
-          font-weight: 600 !important;
-          font-size: 0.95rem !important;
-          white-space: nowrap !important;
-          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-          transition: transform 0.15s ease, box-shadow 0.15s ease !important;
-          cursor: pointer;
-        }
-        .yt-connect-btn:hover {
-          transform: translateY(-1px);
-          background: linear-gradient(135deg, #FFFFFF 0%, #F4F8FF 60%, #D6E3F2 100%) !important;
-          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
-        }
-        .discover-page .mix-badge {
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-        }
-        @media (max-width: 720px) {
-          .yt-connect-card {
-            flex-direction: column !important;
-            align-items: flex-start !important;
-            padding: 20px !important;
-          }
-          .yt-connect-btn {
-            width: 100% !important;
-          }
-        }
-      `}</style>
-
       {/* SIGNATURE VINYL STAGE */}
       <VinylStage trending={tracks} regionLabel={regionLabel} />
 
@@ -808,23 +736,55 @@ export default function Discover() {
         </div>
 
         {filter === 'Following' && !user ? (
-          <p className="muted">
-            Log in and follow people to see their public tracks here.
-          </p>
+          <EmptyState
+            icon={<IconHeadphones size={36} />}
+            title="Log in to see people you follow"
+            description="Follow listeners to see their public tracks here."
+            action={
+              <button
+                className="hero-play-btn sm"
+                onClick={() => navigate('/auth')}
+              >
+                Sign in
+              </button>
+            }
+          />
         ) : filter === 'Following' && followingLoading ? (
           <SkeletonTrackRow count={7} />
-        ) : (loading && !tracks.length && filter !== 'Following' && filter !== 'Podcasts' && filter !== 'Audiobooks') ? (
+        ) : loading &&
+          !tracks.length &&
+          filter !== 'Following' &&
+          filter !== 'Podcasts' &&
+          filter !== 'Audiobooks' ? (
           <SkeletonTrackRow count={7} />
         ) : displayedTracks.length === 0 ? (
-          <p className="muted">
-            {filter === 'Following'
-              ? 'No tracks from people you follow yet. Follow some listeners in People.'
-              : filter === 'Podcasts'
-              ? 'No podcasts found in current feed.'
-              : filter === 'Audiobooks'
-              ? 'No audiobooks found in current feed.'
-              : 'No tracks available right now.'}
-          </p>
+          <EmptyState
+            icon={<IconMusic size={36} />}
+            title={
+              filter === 'Following'
+                ? 'No tracks from people you follow yet'
+                : filter === 'Podcasts'
+                ? 'No podcasts found'
+                : filter === 'Audiobooks'
+                ? 'No audiobooks found'
+                : 'No tracks available right now'
+            }
+            description={
+              filter === 'Following'
+                ? 'Follow some listeners in People to build your feed.'
+                : 'Try another region or category.'
+            }
+            action={
+              filter === 'Following' ? (
+                <button
+                  className="row-action-btn"
+                  onClick={() => navigate('/people')}
+                >
+                  Find people
+                </button>
+              ) : null
+            }
+          />
         ) : (
           <div className="track-list">
             {displayedTracks.map((t, idx) => (
@@ -878,11 +838,7 @@ export default function Discover() {
                         src={mix.cover}
                         alt={mix.genreLabel || `Mix ${mix.number}`}
                         className="mix-cover"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                        }}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         onError={(e) => {
                           if (
                             mix.fallbackCover &&
@@ -902,11 +858,7 @@ export default function Discover() {
 
                     <span
                       className="mix-badge"
-                      style={{
-                        background: mix.color,
-                        color: '#fff',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
-                      }}
+                      style={{ background: mix.color, color: '#fff' }}
                     >
                       MIX {mix.number}
                     </span>

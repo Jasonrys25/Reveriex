@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
 import ShareButton from '../components/ShareButton';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
 import {
   IconPlay,
   IconMusic,
@@ -122,7 +124,7 @@ export default function PlaylistDetail() {
 
   if (loading && !playlist) {
     return (
-      <section>
+      <section className="page">
         <SkeletonTrackRow count={6} />
       </section>
     );
@@ -130,25 +132,22 @@ export default function PlaylistDetail() {
 
   if (error || !playlist) {
     return (
-      <section>
-        <div className="np-empty">
-          <div className="np-placeholder-art">
-            <IconMusic size={40} />
-          </div>
-          <h3>{error || 'Playlist not found'}</h3>
-          <p className="muted">
-            This playlist may be private, deleted, or the link is invalid.
-          </p>
-          <button
-            type="button"
-            className="row-action-btn"
-            onClick={() => navigate(-1)}
-            style={{ marginTop: 12, display: 'inline-flex' }}
-          >
-            <IconArrowLeft size={16} />
-            <span>Go back</span>
-          </button>
-        </div>
+      <section className="page">
+        <EmptyState
+          icon={<IconMusic size={36} />}
+          title={error || 'Playlist not found'}
+          description="This playlist may be private, deleted, or the link is invalid."
+          action={
+            <button
+              type="button"
+              className="row-action-btn"
+              onClick={() => navigate(-1)}
+            >
+              <IconArrowLeft size={16} />
+              <span>Go back</span>
+            </button>
+          }
+        />
       </section>
     );
   }
@@ -177,70 +176,61 @@ export default function PlaylistDetail() {
   });
 
   return (
-    <section>
-      <div className="section-head">
-        <div>
-          <div className="section-eyebrow">
+    <section className="page">
+      <PageHeader
+        eyebrow={
+          <>
             <IconShield size={13} />{' '}
             {playlist.isPublic ? 'Public Playlist' : 'Private Playlist'}
-          </div>
-          <h1>{playlist.name}</h1>
-          {playlist.description && (
-            <p className="muted">{playlist.description}</p>
-          )}
-          {playlist.user?.username && !isOwner && (
-            <p className="muted" style={{ marginTop: 4 }}>
-              by{' '}
-              <Link to={`/profile/${playlist.user.username}`}>
-                @{playlist.user.username}
-              </Link>
-            </p>
-          )}
-        </div>
-
-        <div className="section-head-actions">
-          <ShareButton
-            title={playlist.name}
-            text={`Listen to "${playlist.name}" on Reverie`}
-            url={`${window.location.origin}/playlists/${id}`}
-          />
-          {isOwner && !editing && (
-            <button
-              type="button"
-              className="row-action-btn"
-              onClick={() => setEditing(true)}
-            >
-              <IconEdit size={15} />
-              <span>Edit</span>
-            </button>
-          )}
-          {tracks.length > 0 && (
-            <button
-              className="hero-play-btn"
-              onClick={() => playTrack(tracks[0], tracks, playlist.name)}
-            >
-              <IconPlay size={18} />
-              <span>Play All</span>
-            </button>
-          )}
-        </div>
-      </div>
+          </>
+        }
+        title={playlist.name}
+        subtitle={
+          <>
+            {playlist.description && <span>{playlist.description}</span>}
+            {playlist.user?.username && !isOwner && (
+              <>
+                {playlist.description ? ' • ' : ''}
+                by{' '}
+                <Link to={`/profile/${playlist.user.username}`}>
+                  @{playlist.user.username}
+                </Link>
+              </>
+            )}
+          </>
+        }
+        actions={
+          <>
+            <ShareButton
+              title={playlist.name}
+              text={`Listen to "${playlist.name}" on Reverie`}
+              url={`${window.location.origin}/playlists/${id}`}
+            />
+            {isOwner && !editing && (
+              <button
+                type="button"
+                className="row-action-btn"
+                onClick={() => setEditing(true)}
+              >
+                <IconEdit size={15} />
+                <span>Edit</span>
+              </button>
+            )}
+            {tracks.length > 0 && (
+              <button
+                className="hero-play-btn"
+                onClick={() => playTrack(tracks[0], tracks, playlist.name)}
+              >
+                <IconPlay size={18} />
+                <span>Play All</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {isOwner && editing && (
-        <form
-          onSubmit={saveEdit}
-          style={{
-            margin: '14px 0 20px',
-            padding: 16,
-            borderRadius: 16,
-            background: 'rgba(255,255,255,0.045)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            maxWidth: 560,
-          }}
-        >
+        <form onSubmit={saveEdit} className="form-card">
           <input
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
@@ -255,15 +245,7 @@ export default function PlaylistDetail() {
             maxLength={500}
             rows={3}
           />
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              cursor: 'pointer',
-              fontSize: '0.9rem',
-            }}
-          >
+          <label className="checkbox-row">
             <input
               type="checkbox"
               checked={publicInput}
@@ -272,13 +254,14 @@ export default function PlaylistDetail() {
             <span>Make playlist public (visible on your profile)</span>
           </label>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="submit" disabled={saving}>
+          <div className="form-card-actions">
+            <button type="submit" className="hero-play-btn sm" disabled={saving}>
               <IconCheck size={15} />
               <span>{saving ? 'Saving...' : 'Save changes'}</span>
             </button>
             <button
               type="button"
+              className="row-action-btn"
               onClick={() => {
                 setEditing(false);
                 setNameInput(playlist.name || '');
@@ -295,22 +278,15 @@ export default function PlaylistDetail() {
       )}
 
       {!tracks.length ? (
-        <div className="np-empty">
-          <div className="np-placeholder-art">
-            <IconMusic size={40} />
-          </div>
-          <h3>No tracks yet</h3>
-          <p className="muted">
-            {isOwner
-              ? (
-                <>
-                  Search music and click <strong>Playlist</strong> on any song
-                  to add it here.
-                </>
-              )
-              : 'This playlist does not have any tracks yet.'}
-          </p>
-        </div>
+        <EmptyState
+          icon={<IconMusic size={36} />}
+          title="No tracks yet"
+          description={
+            isOwner
+              ? 'Search music and click Playlist on any song to add it here.'
+              : 'This playlist does not have any tracks yet.'
+          }
+        />
       ) : (
         <div className="track-list">
           {tracks.map((t, idx) => (

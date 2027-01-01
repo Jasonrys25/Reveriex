@@ -54,7 +54,7 @@ export default function TrackCardRow({
           {tracks.length > 0 && (
             <button
               type="button"
-              className="row-action-btn"
+              className="hero-play-btn sm"
               onClick={() => playTrack(tracks[0], tracks, contextQuery)}
             >
               <IconPlay size={14} />
@@ -93,11 +93,7 @@ export default function TrackCardRow({
 
                 <span
                   className="mix-badge"
-                  style={{
-                    background: accent,
-                    color: '#fff',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
-                  }}
+                  style={{ background: accent, color: '#fff' }}
                 >
                   PLAY
                 </span>

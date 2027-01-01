@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import TrackRow from '../components/TrackRow';
+import PeopleCard from '../components/PeopleCard';
+import EmptyState from '../components/EmptyState';
 import { usePlayer } from '../context/PlayerContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ToastContext';
@@ -10,10 +12,12 @@ import {
   IconMusic,
   IconFlame,
   IconUsers,
-  IconUserPlus,
-  IconUserCheck,
 } from '../components/Icons';
-import { SkeletonCardGrid, SkeletonTrackRow, SkeletonUserCards } from '../components/Skeleton';
+import {
+  SkeletonCardGrid,
+  SkeletonTrackRow,
+  SkeletonUserCards,
+} from '../components/Skeleton';
 
 const QUICK_CHIPS = [
   'Hip Hop',
@@ -35,10 +39,6 @@ function artOf(t) {
     t?.artworkUrl ||
     (t?.youtubeId ? `https://i.ytimg.com/vi/${t.youtubeId}/hqdefault.jpg` : '')
   );
-}
-
-function followerLabel(n) {
-  return `${n} follower${n === 1 ? '' : 's'}`;
 }
 
 export default function Search() {
@@ -67,7 +67,6 @@ export default function Search() {
     }
   }, [tabParam]);
 
-  // Load music tracks
   useEffect(() => {
     if (tab !== 'music') return;
     let cancelled = false;
@@ -85,7 +84,9 @@ export default function Search() {
         .catch((err) => {
           if (!cancelled) {
             setTracks([]);
-            setTracksError(err?.response?.data?.error || 'Could not load trending music');
+            setTracksError(
+              err?.response?.data?.error || 'Could not load trending music'
+            );
           }
         })
         .finally(() => {
@@ -106,7 +107,9 @@ export default function Search() {
       .catch((err) => {
         if (!cancelled) {
           setTracks([]);
-          setTracksError(err?.response?.data?.error || 'Search failed. Try again shortly.');
+          setTracksError(
+            err?.response?.data?.error || 'Search failed. Try again shortly.'
+          );
         }
       })
       .finally(() => {
@@ -118,7 +121,6 @@ export default function Search() {
     };
   }, [q, tab]);
 
-  // Load users when on People tab
   useEffect(() => {
     if (tab !== 'users') return;
     let cancelled = false;
@@ -213,164 +215,7 @@ export default function Search() {
   const contextQuery = q.trim() || 'trending music philippines';
 
   return (
-    <section className="search-page">
-      <style>{`
-        .search-page .search-heading {
-          margin: 18px 0 14px;
-        }
-        .search-page .search-heading h2 {
-          font-family: inherit !important;
-          font-style: normal !important;
-          font-weight: 700 !important;
-          font-size: 1.35rem !important;
-          color: #f8fafc !important;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin: 0;
-          letter-spacing: -0.01em;
-        }
-        .search-page .search-heading h2 span {
-          color: #f8fafc;
-        }
-        .search-page .people-grid {
-          display: grid !important;
-          grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)) !important;
-          gap: 14px !important;
-        }
-        .search-page .people-card {
-          display: flex !important;
-          flex-direction: column !important;
-          justify-content: space-between !important;
-          gap: 14px !important;
-          padding: 16px !important;
-          border-radius: 18px !important;
-          background: linear-gradient(160deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%) !important;
-          border: 1px solid rgba(255, 255, 255, 0.09) !important;
-          overflow: hidden !important;
-          min-width: 0 !important;
-          transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease !important;
-        }
-        .search-page .people-card:hover {
-          background: linear-gradient(160deg, rgba(16, 52, 166, 0.35) 0%, rgba(214, 40, 57, 0.15) 100%) !important;
-          border-color: rgba(255, 255, 255, 0.22) !important;
-          transform: translateY(-1px);
-        }
-        .search-page .people-link {
-          display: flex !important;
-          align-items: flex-start !important;
-          gap: 12px !important;
-          text-decoration: none !important;
-          color: inherit !important;
-          min-width: 0 !important;
-          width: 100% !important;
-          overflow: hidden !important;
-        }
-        .search-page .people-avatar {
-          width: 48px !important;
-          height: 48px !important;
-          border-radius: 50% !important;
-          overflow: hidden !important;
-          flex-shrink: 0 !important;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: linear-gradient(135deg, #1034a6 0%, #2a4fc7 45%, #d62839 100%) !important;
-          color: #fff;
-          font-weight: 700;
-          font-size: 15px;
-          box-shadow: 0 4px 12px rgba(16, 52, 166, 0.35);
-        }
-        .search-page .people-avatar img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-        .search-page .people-info {
-          min-width: 0 !important;
-          flex: 1 1 auto !important;
-          overflow: hidden !important;
-          max-width: 100% !important;
-        }
-        .search-page .people-name {
-          font-size: 0.98rem;
-          font-weight: 600;
-          color: #f8fafc;
-          white-space: nowrap !important;
-          overflow: hidden !important;
-          text-overflow: ellipsis !important;
-          max-width: 100% !important;
-        }
-        .search-page .people-bio {
-          margin-top: 3px;
-          font-size: 0.82rem;
-          color: #9fb0c7;
-          line-height: 1.4;
-          white-space: normal !important;
-          overflow-wrap: anywhere !important;
-          word-break: break-word !important;
-          display: -webkit-box !important;
-          -webkit-line-clamp: 2 !important;
-          -webkit-box-orient: vertical !important;
-          overflow: hidden !important;
-          max-width: 100% !important;
-        }
-        .search-page .people-card-footer {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          padding-top: 10px;
-          border-top: 1px solid rgba(255, 255, 255, 0.07);
-          min-width: 0;
-        }
-        .search-page .people-counts {
-          font-size: 0.78rem;
-          color: #8fa3bf !important;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          min-width: 0;
-        }
-        .search-page .people-card .follow-btn {
-          width: auto !important;
-          flex: 0 0 auto;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 7px 14px !important;
-          border-radius: 999px !important;
-          font-size: 0.8rem !important;
-          font-weight: 600 !important;
-          background: linear-gradient(135deg, #D62839 0%, #E63946 55%, #FF5A67 100%) !important;
-          color: #fff !important;
-          border: 1px solid transparent !important;
-          box-shadow: 0 6px 16px rgba(214, 40, 57, 0.35) !important;
-          cursor: pointer;
-          white-space: nowrap;
-          transition: transform 0.15s ease, box-shadow 0.15s ease !important;
-        }
-        .search-page .people-card .follow-btn:hover:not(:disabled) {
-          background: linear-gradient(135deg, #E63946 0%, #FF5A67 55%, #FF7A85 100%) !important;
-          box-shadow: 0 8px 20px rgba(230, 57, 70, 0.48) !important;
-          transform: translateY(-1px);
-        }
-        .search-page .people-card .follow-btn.following {
-          background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 100%) !important;
-          border-color: rgba(255, 255, 255, 0.2) !important;
-          color: #e2e8f0 !important;
-          box-shadow: none !important;
-        }
-        .search-page .people-card .follow-btn:disabled {
-          opacity: 0.6;
-          cursor: default;
-        }
-        .search-page .media-card {
-          background: linear-gradient(160deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.015) 100%) !important;
-        }
-      `}</style>
-
-      {/* Music / People search type toggle */}
+    <section className="search-page page">
       <div className="search-type-tabs">
         <button
           type="button"
@@ -477,9 +322,11 @@ export default function Search() {
           )}
 
           {!tracksLoading && !tracksError && tracks.length === 0 && (
-            <p className="muted">
-              No music or videos found. Try another artist or genre.
-            </p>
+            <EmptyState
+              icon={<IconMusic size={36} />}
+              title="No music or videos found"
+              description="Try another artist or genre."
+            />
           )}
         </>
       ) : (
@@ -506,75 +353,27 @@ export default function Search() {
           )}
 
           {!usersLoading && !usersError && users.length === 0 && (
-            <div className="np-empty">
-              <div className="np-placeholder-art">
-                <IconUsers size={40} />
-              </div>
-              <h3>No users found</h3>
-              <p className="muted">
-                {q.trim()
+            <EmptyState
+              icon={<IconUsers size={36} />}
+              title="No users found"
+              description={
+                q.trim()
                   ? `No registered user matches “${q}”.`
-                  : 'No other users on Reverie yet.'}
-              </p>
-            </div>
+                  : 'No other users on Reverie yet.'
+              }
+            />
           )}
 
           {!usersLoading && !usersError && users.length > 0 && (
             <div className="people-grid">
-              {users.map((u) => {
-                const initials = (u.username || '?').slice(0, 2).toUpperCase();
-                const hasCounts = typeof u.followersCount === 'number';
-                return (
-                  <div key={u.id} className="people-card">
-                    <Link to={`/profile/${u.username}`} className="people-link">
-                      <div className="people-avatar">
-                        {u.avatarUrl ? (
-                          <img src={u.avatarUrl} alt={u.username} />
-                        ) : (
-                          <span>{initials}</span>
-                        )}
-                      </div>
-                      <div className="people-info">
-                        <div className="people-name">@{u.username}</div>
-                        <div className="people-bio">
-                          {u.bio || 'Music lover on Reverie'}
-                        </div>
-                      </div>
-                    </Link>
-
-                    <div className="people-card-footer">
-                      <div className="people-counts">
-                        {hasCounts
-                          ? `${followerLabel(u.followersCount)} • ${u.followingCount ?? 0} following`
-                          : 'Reverie listener'}
-                      </div>
-
-                      {!u.isSelf && (
-                        <button
-                          type="button"
-                          className={`follow-btn ${
-                            u.isFollowing ? 'following' : ''
-                          }`}
-                          disabled={busyFollowId === u.id}
-                          onClick={() => toggleFollowUser(u)}
-                        >
-                          {u.isFollowing ? (
-                            <>
-                              <IconUserCheck size={15} />
-                              <span>Following</span>
-                            </>
-                          ) : (
-                            <>
-                              <IconUserPlus size={15} />
-                              <span>Follow</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {users.map((u) => (
+                <PeopleCard
+                  key={u.id}
+                  user={u}
+                  busy={busyFollowId === u.id}
+                  onToggleFollow={toggleFollowUser}
+                />
+              ))}
             </div>
           )}
         </>

@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ToastContext';
+import PageHeader from '../components/PageHeader';
+import { IconShield, IconTrash } from '../components/Icons';
+import { SkeletonLine } from '../components/Skeleton';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -18,8 +21,7 @@ export default function Admin() {
         setError('');
       })
       .catch((err) => {
-        const msg =
-          err.response?.data?.error || 'Failed to load admin data';
+        const msg = err.response?.data?.error || 'Failed to load admin data';
         setError(msg);
         toast(msg, 'error');
       });
@@ -52,22 +54,72 @@ export default function Admin() {
     }
   }
 
-  if (error && !stats) return <p className="error">{error}</p>;
-  if (!stats) return <p className="muted">Loading admin panel...</p>;
+  if (error && !stats) {
+    return (
+      <div className="page">
+        <PageHeader
+          eyebrow="SYSTEM"
+          icon={<IconShield size={24} />}
+          title="Admin Dashboard"
+        />
+        <p className="error">{error}</p>
+      </div>
+    );
+  }
+
+  if (!stats) {
+    return (
+      <div className="page">
+        <PageHeader
+          eyebrow="SYSTEM"
+          icon={<IconShield size={24} />}
+          title="Admin Dashboard"
+        />
+        <div className="form-card">
+          <SkeletonLine width="35%" height={14} />
+          <SkeletonLine width="65%" height={12} />
+          <SkeletonLine width="50%" height={12} />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="admin-page">
-      <h1>🛡️ Admin Dashboard</h1>
-      <p className="muted">
-        Logged in as <strong>{user?.username}</strong> ({user?.role})
-      </p>
+    <div className="admin-page page">
+      <PageHeader
+        eyebrow="SYSTEM"
+        icon={<IconShield size={24} />}
+        title="Admin Dashboard"
+        subtitle={
+          <>
+            Logged in as <strong>{user?.username}</strong> ({user?.role})
+          </>
+        }
+      />
+
+      {error && <p className="error">{error}</p>}
 
       <div className="admin-stats">
-        <div className="stat-card"><span>Users</span><strong>{stats.users}</strong></div>
-        <div className="stat-card"><span>Tracks</span><strong>{stats.tracks}</strong></div>
-        <div className="stat-card"><span>Playlists</span><strong>{stats.playlists}</strong></div>
-        <div className="stat-card"><span>Favorites</span><strong>{stats.favorites}</strong></div>
-        <div className="stat-card"><span>Plays</span><strong>{stats.history}</strong></div>
+        <div className="stat-card">
+          <span>Users</span>
+          <strong>{stats.users}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Tracks</span>
+          <strong>{stats.tracks}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Playlists</span>
+          <strong>{stats.playlists}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Favorites</span>
+          <strong>{stats.favorites}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Plays</span>
+          <strong>{stats.history}</strong>
+        </div>
       </div>
 
       <h2>Users</h2>
@@ -89,19 +141,32 @@ export default function Admin() {
                 <td>@{u.username}</td>
                 <td>{u.email}</td>
                 <td>
-                  <span className={`role-badge ${u.role === 'ADMIN' ? 'admin' : 'user'}`}>
+                  <span
+                    className={`role-badge ${
+                      u.role === 'ADMIN' ? 'admin' : 'user'
+                    }`}
+                  >
                     {u.role}
                   </span>
                 </td>
                 <td>{u._count.playlists}</td>
                 <td>{u._count.favorites}</td>
                 <td className="admin-actions">
-                  <button onClick={() => toggleRole(u)}>
+                  <button
+                    type="button"
+                    className="row-action-btn"
+                    onClick={() => toggleRole(u)}
+                  >
                     {u.role === 'ADMIN' ? 'Demote to User' : 'Make Admin'}
                   </button>
                   {u.id !== user?.id && (
-                    <button className="danger" onClick={() => removeUser(u.id)}>
-                      Delete
+                    <button
+                      type="button"
+                      className="row-action-btn"
+                      onClick={() => removeUser(u.id)}
+                    >
+                      <IconTrash size={14} />
+                      <span>Delete</span>
                     </button>
                   )}
                 </td>

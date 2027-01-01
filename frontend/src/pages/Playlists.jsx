@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
 import { useToast } from '../components/ToastContext';
 import ShareButton from '../components/ShareButton';
 import {
@@ -26,12 +28,18 @@ export default function Playlists() {
       .then(({ data }) =>
         setPlaylists(Array.isArray(data?.data) ? data.data : [])
       )
-      .catch(() => {})
+      .catch((err) => {
+        const msg =
+          err?.response?.data?.error || 'Could not load playlists';
+        setError(msg);
+        toast(msg, 'error');
+      })
       .finally(() => setLoading(false));
   }
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function create(e) {
@@ -57,7 +65,9 @@ export default function Playlists() {
       const { data } = await api.post('/playlists', { name: trimmed });
       const created = data.data;
       setPlaylists((prev) =>
-        prev.map((p) => (p.id === tempId ? { ...created, _count: { items: 0 } } : p))
+        prev.map((p) =>
+          p.id === tempId ? { ...created, _count: { items: 0 } } : p
+        )
       );
       window.dispatchEvent(new Event('playlists-updated'));
       toast(`Playlist "${created.name}" created`, 'success');
@@ -88,11 +98,12 @@ export default function Playlists() {
   }
 
   return (
-    <section>
-      <h1 className="heading-with-icon">
-        <IconFolder size={24} />
-        <span>My Playlists</span>
-      </h1>
+    <section className="page">
+      <PageHeader
+        eyebrow="LIBRARY"
+        icon={<IconFolder size={24} />}
+        title="My Playlists"
+      />
 
       <form onSubmit={create} className="playlist-create-form">
         <input
@@ -100,7 +111,11 @@ export default function Playlists() {
           onChange={(e) => setName(e.target.value)}
           placeholder="New playlist name..."
         />
-        <button type="submit" disabled={creating}>
+        <button
+          type="submit"
+          className="hero-play-btn sm"
+          disabled={creating}
+        >
           <IconPlus size={16} />
           <span>{creating ? 'Creating...' : 'Create'}</span>
         </button>
@@ -111,7 +126,11 @@ export default function Playlists() {
       {loading ? (
         <SkeletonPlaylistsGrid count={6} />
       ) : playlists.length === 0 ? (
-        <p className="muted">No playlists yet. Create your first one above.</p>
+        <EmptyState
+          icon={<IconFolder size={36} />}
+          title="No playlists yet"
+          description="Create your first playlist above."
+        />
       ) : (
         <div className="playlist-grid">
           {playlists.map((p) => (
@@ -136,7 +155,7 @@ export default function Playlists() {
                 )}
                 <button
                   type="button"
-                  className="danger icon-pill"
+                  className="row-action-btn"
                   onClick={() => remove(p.id)}
                 >
                   <IconTrash size={15} />

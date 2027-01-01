@@ -2,12 +2,16 @@ import { useNavigate } from 'react-router-dom';
 import { useFavorites } from '../context/FavoritesContext';
 import { usePlayer } from '../context/PlayerContext';
 import TrackRow from '../components/TrackRow';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
+import { useToast } from '../components/ToastContext';
 import { IconHeart, IconPlay } from '../components/Icons';
 import { SkeletonTrackRow } from '../components/Skeleton';
 
 export default function Favorites() {
   const { favorites, loading, toggleFavorite } = useFavorites();
   const { playTrack } = usePlayer();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   const tracks = favorites
@@ -36,53 +40,57 @@ export default function Favorites() {
     try {
       await toggleFavorite(track);
     } catch (err) {
-      alert(err?.response?.data?.error || err.message || 'Could not remove');
+      toast(
+        err?.response?.data?.error || err.message || 'Could not remove',
+        'error'
+      );
     }
   }
 
   return (
-    <section>
-      <div className="section-head">
-        <h1 className="heading-with-icon">
-          <IconHeart size={24} filled />
-          <span>Liked Songs</span>
-          {tracks.length > 0 && (
-            <span className="count-pill">{tracks.length}</span>
-          )}
-        </h1>
-
-        {tracks.length > 0 && (
-          <button
-            type="button"
-            className="hero-play-btn"
-            onClick={() => playTrack(tracks[0], tracks, 'liked songs')}
-          >
-            <IconPlay size={18} />
-            <span>Play All</span>
-          </button>
-        )}
-      </div>
+    <section className="page">
+      <PageHeader
+        eyebrow="LIBRARY"
+        icon={<IconHeart size={24} filled />}
+        title={
+          <>
+            Liked Songs
+            {tracks.length > 0 && (
+              <span className="count-pill">{tracks.length}</span>
+            )}
+          </>
+        }
+        actions={
+          tracks.length > 0 ? (
+            <button
+              type="button"
+              className="hero-play-btn"
+              onClick={() => playTrack(tracks[0], tracks, 'liked songs')}
+            >
+              <IconPlay size={18} />
+              <span>Play All</span>
+            </button>
+          ) : null
+        }
+      />
 
       {loading && favorites.length === 0 ? (
         <SkeletonTrackRow count={6} />
       ) : tracks.length === 0 ? (
-        <div className="np-empty">
-          <div className="np-placeholder-art">
-            <IconHeart size={40} />
-          </div>
-          <h3>No liked songs yet</h3>
-          <p className="muted">
-            Click the heart button on any track to save it here.
-          </p>
-          <button
-            type="button"
-            className="row-action-btn"
-            onClick={() => navigate('/search')}
-            style={{ marginTop: 12 }}
-          >
-            Find music
-          </button>
-        </div>
+        <EmptyState
+          icon={<IconHeart size={36} />}
+          title="No liked songs yet"
+          description="Click the heart button on any track to save it here."
+          action={
+            <button
+              type="button"
+              className="hero-play-btn sm"
+              onClick={() => navigate('/search')}
+            >
+              Find music
+            </button>
+          }
+        />
       ) : (
         <div className="track-list">
           {tracks.map((t, idx) => (

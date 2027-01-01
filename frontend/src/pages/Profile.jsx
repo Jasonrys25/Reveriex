@@ -5,18 +5,19 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ToastContext';
 import ShareButton from '../components/ShareButton';
+import FollowButton from '../components/FollowButton';
+import EmptyState from '../components/EmptyState';
 import {
   IconCamera,
   IconEdit,
-  IconUserPlus,
-  IconUserCheck,
   IconMusic,
   IconArrowLeft,
   IconFolder,
   IconUsers,
   IconGoogle,
+  IconClose,
 } from '../components/Icons';
-import { SkeletonProfile } from '../components/Skeleton';
+import { SkeletonProfile, SkeletonUserCards } from '../components/Skeleton';
 
 function fileToCompressedDataUrl(file, maxSize = 240) {
   return new Promise((resolve, reject) => {
@@ -77,7 +78,9 @@ export default function Profile() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.get(`/users/${encodeURIComponent(targetUsername)}`);
+      const { data } = await api.get(
+        `/users/${encodeURIComponent(targetUsername)}`
+      );
       const d = data.data;
       setProfile(d.user);
       setBioText(d.user.bio || '');
@@ -111,7 +114,9 @@ export default function Profile() {
         const summary = await importYoutubePlaylists(accessToken);
         toast(
           summary?.totalTracks > 0
-            ? `Imported ${summary.totalTracks} tracks from ${summary.playlists?.length || 0} playlist(s)`
+            ? `Imported ${summary.totalTracks} tracks from ${
+                summary.playlists?.length || 0
+              } playlist(s)`
             : 'No YouTube playlists imported',
           'success'
         );
@@ -149,7 +154,10 @@ export default function Profile() {
       toast('Profile picture updated', 'success');
       setTimeout(() => setAvatarMsg(''), 3000);
     } catch (err) {
-      toast(err?.response?.data?.error || err.message || 'Could not update photo', 'error');
+      toast(
+        err?.response?.data?.error || err.message || 'Could not update photo',
+        'error'
+      );
     } finally {
       setSaving(false);
     }
@@ -207,7 +215,9 @@ export default function Profile() {
         await api.post(`/users/${encodeURIComponent(profile.username)}/follow`);
         toast(`Following @${profile.username}`, 'success');
       } else {
-        await api.delete(`/users/${encodeURIComponent(profile.username)}/follow`);
+        await api.delete(
+          `/users/${encodeURIComponent(profile.username)}/follow`
+        );
         toast(`Unfollowed @${profile.username}`, 'info');
       }
     } catch (err) {
@@ -244,7 +254,7 @@ export default function Profile() {
   const initials = profile.username.slice(0, 2).toUpperCase();
 
   return (
-    <section className="profile-page">
+    <section className="profile-page page">
       {routeUsername && (
         <button
           type="button"
@@ -289,12 +299,14 @@ export default function Profile() {
         </div>
 
         <div className="profile-main-info">
-          <div className="profile-eyebrow">{isOwn ? 'Your profile' : 'Profile'}</div>
+          <div className="profile-eyebrow">
+            {isOwn ? 'Your profile' : 'Profile'}
+          </div>
           <h1>@{profile.username}</h1>
 
           {isOwn && (
             <div className="avatar-upload-panel">
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="form-card-actions">
                 <button
                   type="button"
                   className="row-action-btn"
@@ -302,7 +314,9 @@ export default function Profile() {
                   disabled={saving}
                 >
                   <IconCamera size={16} />
-                  <span>{saving ? 'Uploading...' : 'Upload Profile Picture'}</span>
+                  <span>
+                    {saving ? 'Uploading...' : 'Upload Profile Picture'}
+                  </span>
                 </button>
 
                 <button
@@ -321,7 +335,9 @@ export default function Profile() {
                   disabled={importingYt}
                 >
                   <IconGoogle size={16} />
-                  <span>{importingYt ? 'Importing...' : 'Import YouTube Playlists'}</span>
+                  <span>
+                    {importingYt ? 'Importing...' : 'Import YouTube Playlists'}
+                  </span>
                 </button>
               </div>
 
@@ -331,7 +347,10 @@ export default function Profile() {
                   onChange={(e) => setAvatarUrlInput(e.target.value)}
                   placeholder="Or paste an image URL (https://...)"
                 />
-                <button type="submit" disabled={saving || !avatarUrlInput.trim()}>
+                <button
+                  type="submit"
+                  disabled={saving || !avatarUrlInput.trim()}
+                >
                   Set URL
                 </button>
               </form>
@@ -405,24 +424,12 @@ export default function Profile() {
             />
 
             {!isOwn && (
-              <button
-                type="button"
-                className={`follow-btn ${isFollowing ? 'following' : ''}`}
+              <FollowButton
+                large
+                isFollowing={isFollowing}
                 disabled={followBusy}
                 onClick={toggleFollow}
-              >
-                {isFollowing ? (
-                  <>
-                    <IconUserCheck size={18} />
-                    <span>Following</span>
-                  </>
-                ) : (
-                  <>
-                    <IconUserPlus size={18} />
-                    <span>Follow</span>
-                  </>
-                )}
-              </button>
+              />
             )}
           </div>
         </div>
@@ -437,7 +444,15 @@ export default function Profile() {
         </div>
 
         {playlists.length === 0 ? (
-          <p className="muted">No playlists to show yet.</p>
+          <EmptyState
+            icon={<IconFolder size={36} />}
+            title="No playlists yet"
+            description={
+              isOwn
+                ? 'Create a playlist from the Playlists page to see it here.'
+                : 'This user has not shared any public playlists.'
+            }
+          />
         ) : (
           <div className="playlist-grid">
             {playlists.map((p) => (
@@ -474,13 +489,13 @@ export default function Profile() {
                 className="lyrics-close-btn"
                 onClick={() => setPeopleModal(null)}
               >
-                ×
+                <IconClose size={18} />
               </button>
             </div>
 
             <div className="lyrics-body">
               {peopleLoading ? (
-                <p className="muted">Loading...</p>
+                <SkeletonUserCards count={2} />
               ) : peopleList.length === 0 ? (
                 <p className="muted">Nobody here yet.</p>
               ) : (
